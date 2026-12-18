@@ -153,7 +153,7 @@
     async borrarVehiculo(id, fotos) { await api('/rest/v1/vehiculos?id=eq.' + id, { method: 'DELETE' }); if (fotos) sb.quitarFotos(fotos); },
     async subirFoto(ref, file) {
       const n = await sb.miNegocio(); const id = uid().slice(0, 8);
-      const g = await procesar(file, 1600, .82), t = await procesar(file, 520, .78);
+      const g = await procesar(file, 1200, .82), t = await procesar(file, 480, .78);
       const rutaG = `${n.id}/${slugify(ref)}/${id}.${ext(g)}`, rutaT = `${n.id}/${slugify(ref)}/${id}-t.${ext(t)}`;
       for (const [ruta, b] of [[rutaG, g], [rutaT, t]]) await api('/storage/v1/object/fotos/' + ruta, { method: 'POST', headers: { 'Content-Type': b.type, 'cache-control': 'max-age=31536000' }, body: b });
       return { g: pub(rutaG), t: pub(rutaT) };

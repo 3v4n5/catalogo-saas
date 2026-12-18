@@ -32,7 +32,7 @@ Con `config.js` vacío todo funciona sin servidor: abre `panel.html`, entra con 
 
 - Cada negocio solo lee y escribe lo suyo (Row Level Security en tablas y en el bucket de fotos).
 - El público solo lee negocios publicados y vehículos no ocultos.
-- Las fotos se redimensionan y convierten a WebP en el navegador antes de subir (1600 px y miniatura 520 px). El canvas descarta los metadatos EXIF, incluido el GPS.
+- Las fotos se redimensionan y convierten a WebP en el navegador antes de subir (1200 px y miniatura 480 px). El canvas descarta los metadatos EXIF, incluido el GPS.
 - Límite de 5 MB por archivo en el bucket.
 
 ## Notas
