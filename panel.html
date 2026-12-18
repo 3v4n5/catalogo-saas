@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#ffffff">
+<title>Panel · Mi catálogo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f4f6,#0f1012);--card:light-dark(#fff,#17181b);--ink:light-dark(#111214,#f3f3f4);--soft:light-dark(#5d6168,#a3a7ae);
+--line:light-dark(#e3e4e8,#2a2c31);--panel:light-dark(#f4f4f6,#1d1e22);--red:#d7192a;--red-ink:light-dark(#b8101f,#ff4b58);--ok:light-dark(#137a3a,#4ade80);--warn:light-dark(#9a5b00,#fbbf24);--wa:#1fa855}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,"Arial Narrow",system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+img{display:block;max-width:100%}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:1040px;margin-inline:auto;padding-inline:max(16px,env(safe-area-inset-left,0px))}
+
+/* botones */
+.btn{color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;text-decoration:none;white-space:nowrap}
+.btn:hover{filter:brightness(.97)}
+.btn.pri{background:var(--red);border-color:var(--red);color:#fff}
+.btn.dark{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.ghost{background:none;border-color:transparent;color:var(--soft)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:8px}
+.btn.danger{color:var(--red-ink)}
+.btn[disabled]{opacity:.55;cursor:progress}
+.btn svg{width:18px;height:18px;flex:none}
+
+/* acceso */
+#login{min-height:100vh;display:grid;place-items:center;padding:24px 16px}
+.lcard{width:min(420px,100%);background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px;display:grid;gap:16px}
+.lcard h1{font-size:28px}
+.lcard p{margin:0;color:var(--soft);font-size:15px}
+.demo-note{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--soft)}
+.demo-note b{color:var(--ink)}
+.logo{width:42px;height:42px;border-radius:11px;background:var(--red);color:#fff;display:grid;place-items:center;font-family:Archivo,sans-serif;font-weight:900;font-size:19px}
+
+/* formularios */
+.f{display:grid;gap:6px;align-content:start}
+.f label,.f .lab{font-size:13px;font-weight:600;color:var(--soft)}
+.f label i{color:var(--red-ink);font-style:normal}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 30%,transparent)}
+.hint{font-size:12.5px;color:var(--soft)}
+.err{color:var(--red-ink);font-size:14px;min-height:1em}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media(max-width:620px){.grid2,.grid3{grid-template-columns:1fr}.grid2.keep{grid-template-columns:1fr 1fr}}
+
+/* app */
+header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:12px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;min-width:0;flex:1}
+.brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand .logo{width:34px;height:34px;border-radius:9px;font-size:15px;flex:none}
+main{padding-block:22px 90px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.tabs button{border:0;background:none;padding:12px 16px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font-family:Archivo,sans-serif;font-size:28px;font-stretch:112%;line-height:1}
+.stat span{font-size:13px;color:var(--soft)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.bar .search{flex:1 1 220px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:600;color:var(--soft)}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.list{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.row.off{opacity:.78}
+.th{aspect-ratio:4/3;border-radius:9px;background:var(--panel);overflow:hidden;display:grid;place-items:center;color:var(--soft)}
+.th img{width:100%;height:100%;object-fit:cover}
+.th svg{width:46%;opacity:.5}
+.row h3{font-size:17px;margin-bottom:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:13.5px;color:var(--soft);display:flex;gap:4px 10px;flex-wrap:wrap}
+.price{font-weight:700;color:var(--ink)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--panel);color:var(--soft)}
+.tag.v{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red-ink)}
+.tag.o{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.tag.d{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:640px){.row{grid-template-columns:84px 1fr}.acts{grid-column:1/-1;justify-content:flex-start}}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:34px 20px;text-align:center;color:var(--soft)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;display:grid;gap:16px;margin-bottom:16px}
+.card h2{font-size:20px}
+.linkbox{display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:var(--panel);border-radius:10px;padding:10px 12px}
+.linkbox code{flex:1 1 220px;overflow-wrap:anywhere;font-size:14px}
+.avrow{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.av{width:84px;height:84px;border-radius:50%;background:var(--panel);overflow:hidden;display:grid;place-items:center;font-weight:800;font-size:26px;color:var(--soft);border:1px solid var(--line)}
+.av img{width:100%;height:100%;object-fit:cover}
+
+/* editor */
+dialog{border:0;padding:0;background:var(--card);color:var(--ink);border-radius:18px;width:min(760px,100vw - 24px);max-height:calc(100dvh - 24px);box-shadow:0 30px 80px #0007}
+dialog::backdrop{background:#000a}
+.dhead{position:sticky;top:0;z-index:2;background:var(--card);display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.dhead h2{font-size:20px;flex:1}
+.dbody{padding:18px;display:grid;gap:16px}
+.dfoot{position:sticky;bottom:0;background:var(--card);display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
+@media(max-width:640px){dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}}
+fieldset{border:0;padding:0;margin:0;display:grid;gap:14px}
+legend{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;padding:0;margin-bottom:2px}
+.sw{display:flex;gap:18px;flex-wrap:wrap}
+.sw label{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
+.sw input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+.ph{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--panel);border:1px solid var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph .cover{position:absolute;left:6px;top:6px;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 7px;border-radius:999px}
+.ph .tools{position:absolute;inset:auto 0 0 0;display:flex;justify-content:space-between;gap:2px;padding:4px;background:linear-gradient(transparent,#000a)}
+.ph .tools button{width:30px;height:30px;border:0;border-radius:7px;background:#fffd;color:#111;display:grid;place-items:center;font-size:15px;line-height:1}
+.ph.up{display:grid;place-items:center;color:var(--soft);font-size:13px}
+.drop{display:grid;place-items:center;gap:4px;text-align:center;border:2px dashed var(--line);border-radius:12px;padding:18px;cursor:pointer;color:var(--soft);background:var(--panel)}
+.drop:hover,.drop.on{border-color:var(--red)}
+.drop b{color:var(--ink)}
+#toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;z-index:100;transition:.25s;max-width:min(92vw,460px);text-align:center;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.bad{background:var(--red);color:#fff}
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:9;box-shadow:0 10px 30px #0004;min-height:52px;padding:0 22px;border-radius:999px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- ACCESO -->
+<section id="login" hidden>
+  <form class="lcard" id="fLogin" novalidate>
+    <div class="logo" aria-hidden="true">C</div>
+    <div><h1 id="lTitulo">Entra a tu panel</h1><p id="lSub">Administra tus vehículos, fotos y datos de contacto.</p></div>
+    <div class="demo-note" id="demoNote" hidden><b>Modo demo.</b> Los datos se guardan solo en este navegador, sin servidor. Puedes entrar con cualquier correo.</div>
+    <div class="f" id="fNombre" hidden><label for="lNom">Nombre de tu negocio <i>*</i></label><input id="lNom" autocomplete="organization" placeholder="Ej. AutoMax Cali"></div>
+    <div class="f"><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" inputmode="email" placeholder="tucorreo@ejemplo.com"></div>
+    <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
+    <div class="err" id="lErr" role="alert"></div>
+    <button class="btn pri" id="lGo" type="submit">Entrar</button>
+    <button class="btn ghost sm" id="lAlt" type="button" hidden>Crear una cuenta nueva</button>
+  </form>
+</section>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header class="top"><div class="wrap">
+    <div class="brand"><div class="logo" aria-hidden="true" id="bLogo">C</div><span id="bName">Mi catálogo</span></div>
+    <a class="btn sm" id="verCat" href="index.html" target="_blank" rel="noopener">Ver mi catálogo ↗</a>
+    <button class="btn ghost sm" id="salir" type="button">Salir</button>
+  </div></header>
+
+  <main class="wrap">
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tabV" aria-selected="true" aria-controls="pV">Vehículos</button>
+      <button role="tab" id="tabP" aria-selected="false" aria-controls="pP">Mi perfil</button>
+    </div>
+
+    <section id="pV" role="tabpanel" aria-labelledby="tabV">
+      <div class="stats" id="stats"></div>
+      <div class="bar">
+        <input class="search" id="buscar" type="search" placeholder="Buscar por marca, modelo o placa" aria-label="Buscar vehículo">
+        <div class="chips" id="chips"></div>
+      </div>
+      <div class="list" id="lista"></div>
+    </section>
+
+    <section id="pP" role="tabpanel" aria-labelledby="tabP" hidden>
+      <form id="fPerfil" novalidate>
+        <div class="card">
+          <h2>Tus datos</h2>
+          <div class="avrow">
+            <div class="av" id="avPrev" aria-hidden="true"></div>
+            <div><button class="btn sm" id="avBtn" type="button">Cambiar foto o logo</button><input id="avFile" type="file" accept="image/*" hidden><div class="hint" style="margin-top:6px">Mejor cuadrada. Se ajusta sola.</div></div>
+          </div>
+          <div class="grid2">
+            <div class="f"><label for="pNombre">Nombre <i>*</i></label><input id="pNombre" autocomplete="name" maxlength="80"></div>
+            <div class="f"><label for="pCargo">Cargo o descripción</label><input id="pCargo" maxlength="80" placeholder="Ej. Asesora comercial · Usados"></div>
+            <div class="f"><label for="pCiudad">Ciudad</label><input id="pCiudad" maxlength="60"></div>
+            <div class="f"><label for="pHorario">Horario</label><input id="pHorario" maxlength="80" placeholder="Lun a sáb · 8 am a 6 pm"></div>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Cómo te contactan</h2>
+          <div class="grid2">
+            <div class="f"><label for="pTel">Teléfono (como se muestra)</label><input id="pTel" inputmode="tel" autocomplete="tel" placeholder="310 000 0000"></div>
+            <div class="f"><label for="pWa">WhatsApp <i>*</i></label><input id="pWa" inputmode="numeric" placeholder="573100000000"><span class="hint">Solo números, con 57 adelante. Si lo dejas vacío lo armo con tu teléfono.</span></div>
+            <div class="f"><label for="pMail">Correo</label><input id="pMail" type="email" autocomplete="email"></div>
+            <div class="f"><label for="pIg">Instagram</label><input id="pIg" placeholder="usuario (sin @)"></div>
+          </div>
+          <div class="f"><label for="pDir">Dirección</label><input id="pDir" maxlength="160"></div>
+        </div>
+        <div class="card">
+          <h2>Vehículo destacado</h2>
+          <div class="f"><label for="pDest">El que aparece en grande al inicio</label><select id="pDest"></select></div>
+        </div>
+        <div class="err" id="pErr" role="alert"></div>
+        <button class="btn pri" id="pGuardar" type="submit">Guardar cambios</button>
+      </form>
+
+      <div class="card" style="margin-top:22px">
+        <h2>Tu enlace</h2>
+        <p style="margin:0;color:var(--soft)">Compártelo por WhatsApp, Instagram o en tu firma. Cada vehículo también tiene su propio enlace desde su ficha.</p>
+        <div class="linkbox"><code id="lnk"></code><button class="btn sm" id="lnkCopy" type="button">Copiar</button><a class="btn sm" id="lnkOpen" target="_blank" rel="noopener">Abrir</a></div>
+        <div id="demoReset" hidden><button class="btn sm danger" id="reiniciar" type="button">Reiniciar datos de prueba</button></div>
+      </div>
+      <div class="card">
+        <h2>Eliminar mi catálogo</h2>
+        <p style="margin:0;color:var(--soft)">Borra tu perfil, todos tus vehículos y sus fotos. No se puede deshacer. Si solo quieres pausarlo, oculta tus vehículos.</p>
+        <div><button class="btn sm danger" id="borrarTodo" type="button">Eliminar mi catálogo</button></div>
+      </div>
+    </section>
+  </main>
+  <button class="btn pri fab" id="nuevo" type="button">+ Agregar vehículo</button>
+</div>
+
+<!-- EDITOR DE VEHÍCULO -->
+<dialog id="ed" aria-labelledby="edT">
+  <form id="fVeh" novalidate method="dialog">
+    <div class="dhead"><h2 id="edT">Agregar vehículo</h2><button class="btn ghost sm" id="edX" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="dbody">
+      <fieldset>
+        <legend>Fotos</legend>
+        <div class="photos" id="photos"></div>
+        <label class="drop" id="drop" for="fotoIn"><b>Toca para subir fotos</b><span>Puedes elegir varias. La primera es la portada.</span></label>
+        <input id="fotoIn" type="file" accept="image/*" multiple hidden>
+      </fieldset>
+      <fieldset>
+        <legend>Datos principales</legend>
+        <div class="grid3">
+          <div class="f"><label for="vRef">Placa o referencia <i>*</i></label><input id="vRef" maxlength="14" autocapitalize="characters" placeholder="ABC123"></div>
+          <div class="f"><label for="vMarca">Marca <i>*</i></label><input id="vMarca" list="dMarcas" maxlength="40" placeholder="Kia"></div>
+          <div class="f"><label for="vModelo">Modelo <i>*</i></label><input id="vModelo" maxlength="60" placeholder="Sportage Zenith"></div>
+        </div>
+        <div class="grid3">
+          <div class="f"><label for="vAnio">Año</label><input id="vAnio" inputmode="numeric" maxlength="4" placeholder="2023"></div>
+          <div class="f"><label for="vKm">Kilometraje</label><input id="vKm" inputmode="numeric" placeholder="24.000"></div>
+          <div class="f"><label for="vPrecio">Precio (COP)</label><input id="vPrecio" inputmode="numeric" placeholder="118.000.000"><span class="hint">Vacío = “Precio a consultar”.</span></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Detalles</legend>
+        <div class="grid3">
+          <div class="f"><label for="vTipo">Carrocería</label><select id="vTipo"></select></div>
+          <div class="f"><label for="vColor">Color</label><input id="vColor" maxlength="30"></div>
+          <div class="f"><label for="vTrans">Transmisión</label><select id="vTrans"></select></div>
+          <div class="f"><label for="vComb">Combustible</label><select id="vComb"></select></div>
+          <div class="f"><label for="vMotor">Motor</label><input id="vMotor" maxlength="20" placeholder="2.0"></div>
+          <div class="f"><label for="vTrac">Tracción</label><select id="vTrac"></select></div>
+        </div>
+        <div class="f"><label for="vNota">Nota para el cliente</label><textarea id="vNota" maxlength="400" placeholder="Ej. Único dueño, mantenimientos al día."></textarea></div>
+      </fieldset>
+      <fieldset>
+        <legend>Estado</legend>
+        <div class="sw">
+          <label><input id="vVendido" type="checkbox"> Vendido</label>
+          <label><input id="vOculto" type="checkbox"> Ocultar del catálogo</label>
+        </div>
+      </fieldset>
+      <div class="err" id="vErr" role="alert"></div>
+    </div>
+    <div class="dfoot"><button class="btn" id="vCancel" type="button">Cancelar</button><button class="btn pri" id="vSave" type="submit">Guardar vehículo</button></div>
+  </form>
+</dialog>
+<datalist id="dMarcas"></datalist>
+
+<!-- CONFIRMAR -->
+<dialog id="conf" aria-labelledby="cT" style="width:min(420px,100vw - 24px);height:auto;border-radius:18px">
+  <div class="dbody"><h2 id="cT"></h2><p id="cP" style="margin:0;color:var(--soft)"></p>
+    <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" id="cNo" type="button">Cancelar</button><button class="btn pri" id="cSi" type="button">Eliminar</button></div></div>
+</dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script>
+(() => {
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pesos = n => '$' + Number(n).toLocaleString('es-CO');
+const miles = s => { const d = String(s).replace(/\D/g, ''); return d ? Number(d).toLocaleString('es-CO') : ''; };
+const solo = s => String(s ?? '').replace(/\D/g, '');
+const { num } = Store.util;
+const DEMO = Store.modo === 'demo';
+const OPC = {
+  tipo: ['SUV', 'Sedán', 'Hatchback', 'Camioneta', 'Pickup', 'Van', 'Coupé', 'Convertible', 'Moto', 'Otro'],
+  trans: ['Automática', 'Mecánica'],
+  comb: ['Gasolina', 'Diésel', 'Híbrido', 'Eléctrico', 'Gas'],
+  trac: ['4x2', '4x4', 'AWD'],
+};
+const MARCAS = ['Audi','BMW','BYD','Chery','Chevrolet','Citroën','Ford','Honda','Hyundai','Jeep','Kia','Mazda','Mercedes-Benz','Mitsubishi','Nissan','Peugeot','Renault','Subaru','Suzuki','Toyota','Volkswagen','Volvo'];
+const fill = (id, arr, vacio = 'Sin especificar') => { $(id).innerHTML = `<option value="">${vacio}</option>` + arr.map(o => `<option>${o}</option>`).join(''); };
+fill('vTipo', OPC.tipo); fill('vTrans', OPC.trans); fill('vComb', OPC.comb); fill('vTrac', OPC.trac);
+$('dMarcas').innerHTML = MARCAS.map(m => `<option value="${m}">`).join('');
+
+let toastT;
+const toast = (m, mal) => { const t = $('toast'); t.textContent = m; t.className = 'on' + (mal ? ' bad' : ''); clearTimeout(toastT); toastT = setTimeout(() => t.className = '', mal ? 5000 : 2600); };
+const ocupado = async (btn, fn) => { const txt = btn.textContent; btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; btn.textContent = txt; } };
+
+let N = null, VEH = [], filtro = 'todos', q = '';
+
+/* ───── acceso ───── */
+let modoRegistro = false;
+const puedeRegistrar = () => DEMO || window.CFG.permitirRegistro;
+const pintarLogin = () => {
+  $('login').hidden = false; $('app').hidden = true;
+  $('demoNote').hidden = !DEMO;
+  $('lAlt').hidden = !puedeRegistrar() || DEMO;
+  $('fNombre').hidden = !modoRegistro;
+  $('lTitulo').textContent = modoRegistro ? 'Crea tu cuenta' : 'Entra a tu panel';
+  $('lGo').textContent = DEMO ? 'Entrar al demo' : modoRegistro ? 'Crear cuenta' : 'Entrar';
+  $('lAlt').textContent = modoRegistro ? 'Ya tengo cuenta' : 'Crear una cuenta nueva';
+  $('lPass').autocomplete = modoRegistro ? 'new-password' : 'current-password';
+};
+$('lAlt').onclick = () => { modoRegistro = !modoRegistro; $('lErr').textContent = ''; pintarLogin(); };
+$('fLogin').onsubmit = async e => {
+  e.preventDefault(); $('lErr').textContent = '';
+  const mail = $('lMail').value.trim(), pass = $('lPass').value;
+  if (!DEMO) {
+    if (!/^\S+@\S+\.\S+$/.test(mail)) return $('lErr').textContent = 'Escribe un correo válido.';
+    if (pass.length < 8) return $('lErr').textContent = 'La contraseña debe tener al menos 8 caracteres.';
+    if (modoRegistro && !$('lNom').value.trim()) return $('lErr').textContent = 'Escribe el nombre de tu negocio.';
+  }
+  try {
+    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim()) : await Store.entrar(mail, pass); });
+    await iniciar();
+  } catch (er) { $('lErr').textContent = er.message; }
+};
+$('salir').onclick = async () => { await Store.salir(); N = null; $('lPass').value = ''; pintarLogin(); };
+
+/* ───── datos ───── */
+const titulo = v => [v.marca, v.modelo].filter(Boolean).join(' ') || 'Vehículo';
+async function recargar() { VEH = await Store.vehiculos(); N = await Store.miNegocio(); }
+
+async function iniciar() {
+  try { await recargar(); } catch (e) { toast('No pude cargar tus datos: ' + e.message, true); pintarLogin(); return; }
+  $('login').hidden = true; $('app').hidden = false;
+  $('demoReset').hidden = !DEMO;
+  pintarTodo();
+  if (!N) { ir('perfil'); toast('Completa los datos de tu negocio para empezar.'); }
+}
+const pintarTodo = () => { pintarCabecera(); pintarLista(); pintarPerfil(); };
+const pintarCabecera = () => {
+  const nom = N?.nombre || 'Mi catálogo';
+  $('bName').textContent = nom; $('bLogo').textContent = nom.trim()[0]?.toUpperCase() || 'C';
+  document.title = 'Panel · ' + nom;
+  const href = N ? new URL(Store.enlace(N.slug), location.href).href : '#';
+  $('verCat').href = href; $('verCat').hidden = !N;
+};
+
+/* ───── pestañas ───── */
+const ir = t => {
+  const p = t === 'perfil';
+  $('tabV').setAttribute('aria-selected', !p); $('tabP').setAttribute('aria-selected', p);
+  $('pV').hidden = p; $('pP').hidden = !p; $('nuevo').hidden = p || !N;
+  if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  scrollTo(0, 0);
+};
+$('tabV').onclick = () => ir('vehiculos'); $('tabP').onclick = () => ir('perfil');
+
+/* ───── lista ───── */
+const estado = v => v.vendido ? 'v' : v.oculto ? 'o' : 'd';
+const camion = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 16l1.4-4.6A2 2 0 0 1 8.3 10h7.4a2 2 0 0 1 1.9 1.4L19 16"/><rect x="3" y="16" width="18" height="4" rx="1.5"/></svg>';
+function pintarLista() {
+  const disp = VEH.filter(v => !v.vendido && !v.oculto).length, vend = VEH.filter(v => v.vendido).length, ocu = VEH.filter(v => v.oculto).length;
+  $('stats').innerHTML = [[disp, 'Disponibles'], [vend, 'Vendidos'], [ocu, 'Ocultos']].map(([n, t]) => `<div class="stat"><b>${n}</b><span>${t}</span></div>`).join('');
+  $('chips').innerHTML = [['todos', 'Todos'], ['disp', 'Disponibles'], ['vendido', 'Vendidos'], ['oculto', 'Ocultos']]
+    .map(([k, t]) => `<button class="chip" type="button" data-k="${k}" aria-pressed="${filtro === k}">${t}</button>`).join('');
+  const n = s => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+  const w = n(q).split(/\s+/).filter(Boolean);
+  const L = VEH.filter(v => (filtro === 'todos' || (filtro === 'disp' && !v.vendido && !v.oculto) || (filtro === 'vendido' && v.vendido) || (filtro === 'oculto' && v.oculto))
+    && w.every(x => n([v.marca, v.modelo, v.ref, v.color, v.anio].join(' ')).includes(x)));
+  if (!VEH.length) { $('lista').innerHTML = `<div class="empty"><b>Aún no tienes vehículos</b>Agrega el primero con fotos y precio. En un minuto queda publicado en tu catálogo.<div style="margin-top:14px"><button class="btn pri" type="button" data-a="nuevo">+ Agregar vehículo</button></div></div>`; return; }
+  if (!L.length) { $('lista').innerHTML = '<div class="empty"><b>Sin resultados</b>Prueba con otra búsqueda o filtro.</div>'; return; }
+  $('lista').innerHTML = L.map(v => {
+    const f = (v.fotos || [])[0];
+    return `<article class="row ${v.oculto ? 'off' : ''}" data-id="${esc(v.id)}">
+      <div class="th">${f ? `<img src="${esc(f.t)}" alt="" loading="lazy">` : camion}</div>
+      <div><h3>${esc(titulo(v))}</h3>
+        <div class="meta"><span>${esc(v.ref)}</span>${v.anio ? `<span>${v.anio}</span>` : ''}${v.km ? `<span>${Number(v.km).toLocaleString('es-CO')} km</span>` : ''}<span>${(v.fotos || []).length} foto${(v.fotos || []).length === 1 ? '' : 's'}</span></div>
+        <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="price">${v.precio ? pesos(v.precio) : 'Precio a consultar'}</span><span class="tag ${estado(v)}">${v.vendido ? 'Vendido' : v.oculto ? 'Oculto' : 'Disponible'}</span></div></div>
+      <div class="acts"><button class="btn sm" data-a="edit">Editar</button><button class="btn sm" data-a="vend">${v.vendido ? 'Reactivar' : 'Marcar vendido'}</button><button class="btn sm" data-a="hide">${v.oculto ? 'Mostrar' : 'Ocultar'}</button><button class="btn sm danger" data-a="del">Eliminar</button></div>
+    </article>`;
+  }).join('');
+}
+$('buscar').oninput = e => { q = e.target.value; pintarLista(); };
+$('chips').onclick = e => { const b = e.target.closest('.chip'); if (b) { filtro = b.dataset.k; pintarLista(); } };
+$('nuevo').onclick = () => abrirEd();
+$('lista').onclick = async e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.a === 'nuevo') return abrirEd();
+  const id = b.closest('.row')?.dataset.id, v = VEH.find(x => x.id === id); if (!v) return;
+  const a = b.dataset.a;
+  if (a === 'edit') return abrirEd(v);
+  if (a === 'vend' || a === 'hide') {
+    const campo = a === 'vend' ? 'vendido' : 'oculto';
+    try { await ocupado(b, () => Store.guardarVehiculo({ ...v, [campo]: !v[campo] })); await recargar(); pintarLista(); toast(a === 'vend' ? (v.vendido ? 'Vehículo marcado como vendido' : 'Vehículo disponible otra vez') : (v.oculto ? 'Vehículo oculto del catálogo' : 'Vehículo visible en el catálogo')); }
+    catch (er) { toast(er.message, true); }
+  }
+  if (a === 'del') {
+    if (await confirmar('¿Eliminar ' + titulo(v) + '?', 'Se borran también sus fotos. Si solo quieres quitarlo del catálogo, mejor ocúltalo o márcalo como vendido.')) {
+      try { await Store.borrarVehiculo(v.id, v.fotos); if (N && N.destacado === v.ref) { N = await Store.guardarNegocio({ destacado: '' }); } await recargar(); pintarTodo(); toast('Vehículo eliminado'); }
+      catch (er) { toast(er.message, true); }
+    }
+  }
+};
+function confirmar(t, p) {
+  return new Promise(res => {
+    $('cT').textContent = t; $('cP').textContent = p; const d = $('conf');
+    const fin = r => { d.close(); res(r); };
+    $('cSi').onclick = () => fin(true); $('cNo').onclick = () => fin(false); d.oncancel = () => res(false);
+    d.showModal();
+  });
+}
+
+/* ───── editor de vehículo ───── */
+let edV = null, fotos = [], nuevas = [], subiendo = 0;
+const ID = { vRef: 'ref', vMarca: 'marca', vModelo: 'modelo', vColor: 'color', vMotor: 'motor', vNota: 'nota' };
+function abrirEd(v) {
+  edV = v || null; fotos = (v?.fotos || []).map(f => ({ ...f })); nuevas = []; subiendo = 0;
+  $('edT').textContent = v ? 'Editar vehículo' : 'Agregar vehículo';
+  for (const [el, k] of Object.entries(ID)) $(el).value = v?.[k] ?? '';
+  $('vTipo').value = v?.tipo || ''; $('vTrans').value = v?.transmision || ''; $('vComb').value = v?.combustible || ''; $('vTrac').value = v?.traccion || '';
+  $('vAnio').value = v?.anio ?? ''; $('vKm').value = v?.km ? miles(v.km) : ''; $('vPrecio').value = v?.precio ? miles(v.precio) : '';
+  $('vVendido').checked = !!v?.vendido; $('vOculto').checked = !!v?.oculto; $('vErr').textContent = '';
+  pintarFotos(); $('ed').showModal(); $('ed').scrollTop = 0; $('vSave').disabled = false;
+}
+const pintarFotos = () => {
+  $('photos').innerHTML = fotos.map((f, i) => `<div class="ph" data-i="${i}"><img src="${esc(f.t)}" alt="Foto ${i + 1}">${i === 0 ? '<span class="cover">Portada</span>' : ''}
+    <div class="tools"><button type="button" data-m="-1" aria-label="Mover a la izquierda" ${i === 0 ? 'disabled style="opacity:.3"' : ''}>‹</button>${i ? '<button type="button" data-m="cover" aria-label="Poner de portada" title="Poner de portada">★</button>' : ''}<button type="button" data-m="del" aria-label="Quitar foto">✕</button><button type="button" data-m="1" aria-label="Mover a la derecha" ${i === fotos.length - 1 ? 'disabled style="opacity:.3"' : ''}>›</button></div></div>`).join('')
+    + Array.from({ length: subiendo }, () => '<div class="ph up">Subiendo…</div>').join('');
+};
+$('photos').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const i = +b.closest('.ph').dataset.i, m = b.dataset.m;
+  if (m === 'del') { const [f] = fotos.splice(i, 1); const k = nuevas.indexOf(f.g); if (k >= 0) { nuevas.splice(k, 1); Store.quitarFotos([f]); } }
+  else if (m === 'cover') fotos.unshift(...fotos.splice(i, 1));
+  else { const j = i + +m; if (j >= 0 && j < fotos.length) [fotos[i], fotos[j]] = [fotos[j], fotos[i]]; }
+  pintarFotos();
+};
+$('fotoIn').onchange = async e => {
+  const files = [...e.target.files].filter(f => f.type.startsWith('image/')); e.target.value = '';
+  if (!files.length) return;
+  if (fotos.length + files.length > 30) { $('vErr').textContent = 'Máximo 30 fotos por vehículo.'; return; }
+  $('vErr').textContent = ''; subiendo += files.length; pintarFotos(); $('vSave').disabled = true;
+  const ref = $('vRef').value.trim() || 'sin-placa';
+  let fallos = 0;
+  for (const f of files) {
+    try { const r = await Store.subirFoto(ref, f); fotos.push(r); nuevas.push(r.g); }
+    catch (er) { fallos++; $('vErr').textContent = 'No se pudo subir una foto: ' + er.message; }
+    subiendo--; pintarFotos();
+  }
+  $('vSave').disabled = false;
+  if (fallos && fallos < files.length) $('vErr').textContent = fallos + ' foto(s) no se pudieron subir. Las demás sí.';
+};
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('on'); }));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('on'); }));
+drop.addEventListener('drop', e => { $('fotoIn').files = e.dataTransfer.files; $('fotoIn').onchange({ target: $('fotoIn') }); });
+for (const id of ['vKm', 'vPrecio']) $(id).addEventListener('input', e => { e.target.value = miles(e.target.value); });
+$('vRef').addEventListener('input', e => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''); });
+const cerrarEd = async () => { if (nuevas.length) { await Store.quitarFotos(fotos.filter(f => nuevas.includes(f.g))); nuevas = []; } $('ed').close(); };
+$('vCancel').onclick = cerrarEd; $('edX').onclick = cerrarEd;
+$('ed').addEventListener('cancel', e => { e.preventDefault(); cerrarEd(); });
+$('fVeh').onsubmit = async e => {
+  e.preventDefault(); const er = $('vErr'); er.textContent = '';
+  const ref = $('vRef').value.trim(), marca = $('vMarca').value.trim(), modelo = $('vModelo').value.trim();
+  const anio = num(solo($('vAnio').value)), km = num(solo($('vKm').value)), precio = num(solo($('vPrecio').value));
+  if (!ref || ref.length < 3) return er.textContent = 'Escribe la placa o una referencia de al menos 3 caracteres.';
+  if (!marca) return er.textContent = 'Falta la marca.';
+  if (!modelo) return er.textContent = 'Falta el modelo.';
+  if (anio != null && (anio < 1950 || anio > new Date().getFullYear() + 1)) return er.textContent = 'Revisa el año.';
+  if (subiendo) return er.textContent = 'Espera a que terminen de subir las fotos.';
+  const obj = { ...(edV ? { id: edV.id, orden: edV.orden } : {}), ref, marca, modelo, tipo: $('vTipo').value, color: $('vColor').value.trim(), transmision: $('vTrans').value, combustible: $('vComb').value,
+    motor: $('vMotor').value.trim(), traccion: $('vTrac').value, nota: $('vNota').value.trim(), anio, km, precio, vendido: $('vVendido').checked, oculto: $('vOculto').checked, fotos };
+  try {
+    await ocupado($('vSave'), async () => {
+      $('vSave').textContent = 'Guardando…';
+      await Store.guardarVehiculo(obj);
+      const quitadas = (edV?.fotos || []).filter(f => !fotos.some(x => x.g === f.g)); if (quitadas.length) Store.quitarFotos(quitadas);
+      if (N && !N.destacado && !obj.oculto) N = await Store.guardarNegocio({ destacado: ref });
+    });
+    nuevas = []; $('ed').close(); await recargar(); pintarTodo(); toast(edV ? 'Cambios guardados' : 'Vehículo agregado al catálogo'); edV = null;
+  } catch (x) { er.textContent = x.message; }
+};
+
+/* ───── perfil ───── */
+function pintarPerfil() {
+  const n = N || {};
+  const set = { pNombre: 'nombre', pCargo: 'cargo', pCiudad: 'ciudad', pHorario: 'horario', pTel: 'telefono', pWa: 'whatsapp', pMail: 'correo', pIg: 'instagram', pDir: 'direccion' };
+  for (const [el, k] of Object.entries(set)) $(el).value = n[k] || '';
+  pintarAv(n.foto_url, n.nombre);
+  $('pDest').innerHTML = '<option value="">Automático (el primero con fotos)</option>' + VEH.filter(v => !v.oculto && (v.fotos || []).length).map(v => `<option value="${esc(v.ref)}">${esc(titulo(v))} · ${esc(v.ref)}</option>`).join('');
+  $('pDest').value = n.destacado || ''; if ($('pDest').value !== (n.destacado || '')) $('pDest').value = '';
+  if (N) { const href = new URL(Store.enlace(N.slug), location.href).href; $('lnk').textContent = href; $('lnkOpen').href = href; $('lnkCopy').onclick = () => navigator.clipboard.writeText(href).then(() => toast('Enlace copiado'), () => toast('Copia el enlace manualmente', true)); }
+  else { $('lnk').textContent = 'Se crea cuando guardes tus datos.'; $('lnkOpen').removeAttribute('href'); }
+}
+let fotoPerfil = null;
+const pintarAv = (url, nombre) => { $('avPrev').innerHTML = url ? `<img src="${esc(url)}" alt="">` : esc((nombre || 'C').trim()[0]?.toUpperCase() || 'C'); };
+$('avBtn').onclick = () => $('avFile').click();
+$('avFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { await ocupado($('avBtn'), async () => { $('avBtn').textContent = 'Subiendo…'; if (!N) throw new Error('Guarda primero los datos de tu negocio y luego sube la foto.'); fotoPerfil = await Store.subirPerfil(f); pintarAv(fotoPerfil); }); toast('Foto lista. Pulsa “Guardar cambios”.'); }
+  catch (er) { toast(er.message, true); }
+};
+$('fPerfil').onsubmit = async e => {
+  e.preventDefault(); const er = $('pErr'); er.textContent = '';
+  const nombre = $('pNombre').value.trim(); if (!nombre) return er.textContent = 'Escribe el nombre de tu negocio o el tuyo.';
+  const tel = $('pTel').value.trim(); let wa = solo($('pWa').value);
+  if (!wa && solo(tel).length === 10) wa = '57' + solo(tel);
+  if (!/^\d{10,15}$/.test(wa)) return er.textContent = 'El WhatsApp debe tener entre 10 y 15 números, con el 57 adelante (ej. 573100000000).';
+  const mail = $('pMail').value.trim(); if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return er.textContent = 'Revisa el correo.';
+  const d = { nombre, cargo: $('pCargo').value.trim(), ciudad: $('pCiudad').value.trim(), horario: $('pHorario').value.trim(), telefono: tel, whatsapp: wa, correo: mail,
+    instagram: $('pIg').value.trim().replace(/^@/, ''), direccion: $('pDir').value.trim(), destacado: $('pDest').value, ...(fotoPerfil ? { foto_url: fotoPerfil } : {}) };
+  try {
+    await ocupado($('pGuardar'), async () => { $('pGuardar').textContent = 'Guardando…'; N = await Store.guardarNegocio(d); });
+    fotoPerfil = null; await recargar(); pintarTodo(); toast('Datos guardados'); if (!VEH.length) setTimeout(() => ir('vehiculos'), 700);
+  } catch (x) { er.textContent = x.message; }
+};
+$('borrarTodo').onclick = async () => {
+  if (!N) return toast('Aún no tienes catálogo para eliminar.', true);
+  if (!await confirmar('¿Eliminar todo tu catálogo?', 'Se borran tu perfil, ' + VEH.length + ' vehículo(s) y todas sus fotos. No se puede deshacer.')) return;
+  try { await Store.borrarNegocio(); N = null; VEH = []; $('lPass').value = ''; pintarLogin(); toast('Catálogo eliminado'); } catch (er) { toast(er.message, true); }
+};
+$('reiniciar').onclick = async () => { if (await confirmar('¿Reiniciar el demo?', 'Se borran los cambios de prueba y vuelve a los datos de ejemplo.')) { Store.reiniciar(); await recargar(); pintarTodo(); ir('vehiculos'); toast('Demo reiniciado'); } };
+
+/* ───── arranque ───── */
+(async () => {
+  if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name=theme-color]').content = '#0f1012';
+  const s = await Store.sesion().catch(() => null);
+  if (s) { await iniciar(); if (location.hash === '#perfil') ir('perfil'); } else pintarLogin();
+})();
+})();
+</script>
+</body>
+</html>
