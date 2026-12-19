@@ -54,3 +54,28 @@ Operación (solo desde el SQL Editor; el público no tiene acceso a estas funcio
 - Resumen de clientes y días restantes: `select * from public.saas_resumen();`
 
 Pendiente: cobro automático (webhook de Wompi/Mercado Pago que llame a `saas_activar`) y aviso por WhatsApp automático (requiere la API de Meta).
+
+
+## Planes, asesores y ventas
+
+Cada negocio tiene un plan (`nivel`): **esencial**, **negocio** o **pro**. Durante la prueba gratis (`plan='prueba'`) se ve como Pro.
+
+| | Esencial | Negocio | Pro |
+|---|---|---|---|
+| Vehículos | 50 | 300 | sin límite |
+| Asesores listados (con su WhatsApp) | 3 | 5 | 15 |
+| Cuenta propia por asesor | — | ✓ | ✓ |
+| Ventas del negocio y por asesor | — | ✓ | ✓ |
+| Comisión por asesor y CSV | — | — | ✓ |
+
+Los límites los hacen cumplir triggers en la base de datos (`supabase/planes.sql`), no solo el panel. El dueño no puede subirse de plan solo: el cambio se hace desde el SQL editor.
+
+Orden de ejecución en Supabase: `schema.sql` → `vigencia.sql` → `agenda-saas/planes.sql` → **`supabase/planes.sql`** (este último vuelve a definir `saas_activar`/`saas_resumen` para ambos productos; si vuelves a correr el de la agenda, corre este otra vez después).
+
+```sql
+select public.saas_nivel('catalogo','slug-del-cliente','negocio');        -- cambiar plan
+select public.saas_activar('catalogo','slug-del-cliente',30,'negocio');    -- activar pago por 30 días con plan
+select * from public.saas_resumen();                                       -- ver clientes, plan y vigencia
+```
+
+Las ventas son estimadas: usan el precio publicado de cada vehículo marcado como vendido y la fecha en que se marcó (`vendido_en`).

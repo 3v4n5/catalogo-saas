@@ -67,6 +67,16 @@ main{padding-block:22px 90px}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px}
 .tabs button{border:0;background:none;padding:12px 16px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent;margin-bottom:-1px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.tabs{overflow-x:auto}.tabs button{white-space:nowrap}
+.plan{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--red);color:#fff;vertical-align:middle}
+.plan.sm{font-size:11px;padding:1px 8px;margin-left:6px}
+.lock{border:1.5px dashed var(--line);border-radius:12px;padding:14px;background:var(--card);font-size:14px;margin-top:12px}.lock b{display:block;margin-bottom:2px}
+.pb{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0}.pb .n{font-weight:700}.pb .bar{flex:1 1 100%;order:3;height:8px;border-radius:99px;background:var(--line);overflow:hidden}.pb .bar i{display:block;height:100%;background:var(--red)}.pb .v{margin-left:auto;font-weight:700;text-align:right}
+.stats.c4{grid-template-columns:repeat(2,1fr)}@media(min-width:640px){.stats.c4{grid-template-columns:repeat(4,1fr)}}
+.ptab{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}.ptab th,.ptab td{padding:7px 4px;border-top:1px solid var(--line);text-align:center}.ptab th:first-child,.ptab td:first-child{text-align:left}.ptab th{border-top:0}
+.asc{margin-bottom:12px}.asc h3{margin:0 0 4px}.asc .meta{display:flex;gap:10px;flex-wrap:wrap;color:var(--soft);font-size:13px}.asc .acts{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.pbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:10px 0 0;font-size:13px}.pbar button{all:unset;cursor:pointer;padding:1px 10px;border-radius:99px;border:1px solid currentColor;font-weight:700}.pbar button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
 .stat b{display:block;font-family:var(--fh,Archivo),sans-serif;font-size:28px;font-stretch:112%;line-height:1}
@@ -147,6 +157,8 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
     <div class="err" id="lErr" role="alert"></div>
     <button class="btn pri" id="lGo" type="submit">Entrar</button>
     <button class="btn ghost sm" id="lAlt" type="button" hidden>Crear una cuenta nueva</button>
+    <button class="btn ghost sm" id="lEq" type="button">Soy asesor: crear mi cuenta</button>
+    <button class="btn ghost sm" id="lRec" type="button">Olvidé mi contraseña</button>
   </form>
 </section>
 
@@ -160,8 +172,11 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 
   <main class="wrap">
     <div id="vig" class="vig" hidden></div>
+    <div id="planBar" class="vig prueba" hidden></div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tabV" aria-selected="true" aria-controls="pV">Vehículos</button>
+      <button role="tab" id="tabA" aria-selected="false" aria-controls="pA">Asesores</button>
+      <button role="tab" id="tabS" aria-selected="false" aria-controls="pS">Ventas</button>
       <button role="tab" id="tabP" aria-selected="false" aria-controls="pP">Mi perfil</button>
     </div>
 
@@ -174,7 +189,11 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
       <div class="list" id="lista"></div>
     </section>
 
+    <section id="pA" role="tabpanel" aria-labelledby="tabA" hidden></section>
+    <section id="pS" role="tabpanel" aria-labelledby="tabS" hidden></section>
+
     <section id="pP" role="tabpanel" aria-labelledby="tabP" hidden>
+      <div id="planBox"></div>
       <form id="fPerfil" novalidate>
         <div class="card">
           <h2>Tus datos</h2>
@@ -265,6 +284,10 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
         </div>
         <div class="f"><label for="vNota">Nota para el cliente</label><textarea id="vNota" maxlength="400" placeholder="Ej. Único dueño, mantenimientos al día."></textarea></div>
       </fieldset>
+      <fieldset id="fAs" hidden>
+        <legend>Quién lo atiende</legend>
+        <div class="f"><label for="vAsesor">Asesor</label><select id="vAsesor"></select><span class="hint">Los clientes lo contactan por el WhatsApp de este asesor.</span></div>
+      </fieldset>
       <fieldset>
         <legend>Estado</legend>
         <div class="sw">
@@ -279,6 +302,26 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 </dialog>
 <datalist id="dMarcas"></datalist>
 
+<!-- ASESOR -->
+<dialog id="edA" aria-labelledby="edAT">
+  <form id="fAse" novalidate method="dialog">
+    <div class="dhead"><h2 id="edAT">Agregar asesor</h2><button class="btn ghost sm" id="edAX" type="button" aria-label="Cerrar">✕</button></div>
+    <div class="dbody">
+      <div class="grid2">
+        <div class="f"><label for="aNom">Nombre <i>*</i></label><input id="aNom" maxlength="80"></div>
+        <div class="f"><label for="aCargo">Cargo</label><input id="aCargo" maxlength="80" placeholder="Asesor comercial"></div>
+      </div>
+      <div class="f"><label for="aWa">WhatsApp</label><input id="aWa" inputmode="numeric" placeholder="573100000000"><span class="hint">Solo números, con 57 adelante. Si lo dejas vacío, se usa el del negocio.</span></div>
+      <div class="sw"><label><input id="aAct" type="checkbox" checked> Visible en el catálogo</label></div>
+      <div class="f" id="fAMail"><label for="aMail">Correo para que entre a su propio panel (opcional)</label><input id="aMail" type="email" maxlength="120" placeholder="asesor@correo.com"><span class="hint">Se registra con ese correo en «Soy asesor» y ve solo sus vehículos y sus ventas.</span></div>
+      <div class="f" id="fACom"><label for="aCom">Comisión por venta (%)</label><input id="aCom" type="number" min="0" max="100" step="0.1"><span class="hint">Se usa en Ventas para calcular lo que le corresponde.</span></div>
+      <div id="aLock"></div>
+      <div class="err" id="aErr" role="alert"></div>
+    </div>
+    <div class="dfoot"><button class="btn" id="aCancel" type="button">Cancelar</button><button class="btn pri" id="aSave" type="submit">Guardar asesor</button></div>
+  </form>
+</dialog>
+
 <!-- CONFIRMAR -->
 <dialog id="conf" aria-labelledby="cT" style="width:min(420px,100vw - 24px);height:auto;border-radius:18px">
   <div class="dbody"><h2 id="cT"></h2><p id="cP" style="margin:0;color:var(--soft)"></p>
@@ -287,7 +330,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=3"></script>
+<script src="store.js?v=4"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -313,21 +356,30 @@ const toast = (m, mal) => { const t = $('toast'); t.textContent = m; t.className
 const ocupado = async (btn, fn) => { const txt = btn.textContent; btn.disabled = true; try { return await fn(); } finally { btn.disabled = false; btn.textContent = txt; } };
 
 let N = null, VEH = [], filtro = 'todos', q = '';
+let ROL = { rol: 'dueno', nivel: 'pro' }, ASES = [], EQ = [], COM = {};
 
 /* ───── acceso ───── */
-let modoRegistro = false;
+let modoRegistro = false, modoEq = false;
 const puedeRegistrar = () => DEMO || window.CFG.permitirRegistro;
 const pintarLogin = () => {
   $('login').hidden = false; $('app').hidden = true;
   $('demoNote').hidden = !DEMO;
   $('lAlt').hidden = !puedeRegistrar() || DEMO;
   $('fNombre').hidden = !modoRegistro;
-  $('lTitulo').textContent = modoRegistro ? 'Crea tu cuenta' : 'Entra a tu panel';
-  $('lGo').textContent = DEMO ? 'Entrar al demo' : modoRegistro ? 'Crear cuenta' : 'Entrar';
+  $('lAlt').hidden = !puedeRegistrar() || DEMO || modoEq;
+  $('lEq').hidden = DEMO; $('lEq').textContent = modoEq ? 'Ya tengo cuenta' : 'Soy asesor: crear mi cuenta'; $('lRec').hidden = DEMO || modoEq;
+  $('lSub').textContent = modoEq ? 'Usa el mismo correo que te dio el dueño del catálogo.' : 'Administra tus vehículos, fotos y datos de contacto.';
+  $('lTitulo').textContent = modoEq ? 'Crea tu cuenta de asesor' : modoRegistro ? 'Crea tu cuenta' : 'Entra a tu panel';
+  $('lGo').textContent = DEMO ? 'Entrar al demo' : (modoRegistro || modoEq) ? 'Crear cuenta' : 'Entrar';
   $('lAlt').textContent = modoRegistro ? 'Ya tengo cuenta' : 'Crear una cuenta nueva';
-  $('lPass').autocomplete = modoRegistro ? 'new-password' : 'current-password';
+  $('lPass').autocomplete = (modoRegistro || modoEq) ? 'new-password' : 'current-password';
 };
-$('lAlt').onclick = () => { modoRegistro = !modoRegistro; $('lErr').textContent = ''; pintarLogin(); };
+$('lAlt').onclick = () => { modoRegistro = !modoRegistro; modoEq = false; $('lErr').textContent = ''; pintarLogin(); };
+$('lEq').onclick = () => { modoEq = !modoEq; modoRegistro = false; $('lErr').textContent = ''; pintarLogin(); };
+$('lRec').onclick = async () => {
+  const mail = $('lMail').value.trim(); if (!/^\S+@\S+\.\S+$/.test(mail)) return $('lErr').textContent = 'Escribe tu correo arriba y vuelve a pulsar.';
+  try { await Store.recuperar(mail); $('lErr').textContent = 'Si ese correo tiene cuenta, te enviamos un enlace para crear una contraseña nueva.'; } catch (er) { $('lErr').textContent = er.message; }
+};
 $('fLogin').onsubmit = async e => {
   e.preventDefault(); $('lErr').textContent = '';
   const mail = $('lMail').value.trim(), pass = $('lPass').value;
@@ -337,7 +389,7 @@ $('fLogin').onsubmit = async e => {
     if (modoRegistro && !$('lNom').value.trim()) return $('lErr').textContent = 'Escribe el nombre de tu negocio.';
   }
   try {
-    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim()) : await Store.entrar(mail, pass); });
+    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoEq ? await Store.registrarEquipo(mail, pass) : modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim()) : await Store.entrar(mail, pass); });
     await iniciar();
   } catch (er) { $('lErr').textContent = er.message; }
 };
@@ -352,16 +404,30 @@ function pintarVig(n) {
   el.innerHTML = '<span>' + esc(v.texto) + '</span>' + (v.estado === 'prueba' ? '' : '<a class="btn sm" target="_blank" rel="noopener" href="' + v.wa + '">Renovar por WhatsApp</a>');
   el.hidden = false;
 }
-async function recargar() { VEH = await Store.vehiculos(); N = await Store.miNegocio(); if (N) { Store.util.aplicarMarca(N); pintarVig(N); } }
+async function recargar() {
+  ROL = await Store.rol().catch(() => ({ rol: 'dueno', nivel: 'pro' }));
+  VEH = await Store.vehiculos(); N = await Store.miNegocio();
+  ASES = N ? await Store.asesores().catch(() => []) : []; EQ = []; COM = {};
+  if (!staff() && N) {
+    if (tiene('negocio')) EQ = await Store.equipo().catch(() => []);
+    if (tiene('pro')) (await Store.comisiones().catch(() => [])).forEach(c => COM[c.asesor_id] = Number(c.pct));
+  }
+  if (N) { Store.util.aplicarMarca(N); pintarVig(N); }
+}
 
 async function iniciar() {
   try { await recargar(); } catch (e) { toast('No pude cargar tus datos: ' + e.message, true); pintarLogin(); return; }
+  if (ROL.sin_acceso || (!N && ROL.rol === null && !DEMO && !window.CFG.permitirRegistro)) {
+    const m = ROL.sin_acceso ? 'Tu acceso como asesor no está activo: el plan del negocio no incluye cuentas propias. Pídele al dueño que lo revise.' : 'Este correo aún no tiene acceso a un catálogo. Pídele al dueño que te agregue como asesor con este correo.';
+    await Store.salir(); pintarLogin(); $('lErr').textContent = m; return;
+  }
   $('login').hidden = true; $('app').hidden = false;
   $('demoReset').hidden = !DEMO;
   pintarTodo();
   if (!N) { ir('perfil'); toast('Completa los datos de tu negocio para empezar.'); }
+  else if (staff() && ($('tabP').getAttribute('aria-selected') === 'true')) ir('vehiculos');
 }
-const pintarTodo = () => { pintarCabecera(); pintarLista(); pintarPerfil(); };
+const pintarTodo = () => { pintarTabs(); pintarCabecera(); pintarLista(); pintarPerfil(); pintarPlan(); pintarDemoBar(); pintarAsesores(); if (!$('pS').hidden) pintarVentas(); };
 const pintarCabecera = () => {
   const nom = N?.nombre || 'Mi catálogo';
   $('bName').textContent = nom; $('bLogo').textContent = nom.trim()[0]?.toUpperCase() || 'C';
@@ -371,14 +437,18 @@ const pintarCabecera = () => {
 };
 
 /* ───── pestañas ───── */
+const SEC = { vehiculos: ['tabV', 'pV'], asesores: ['tabA', 'pA'], ventas: ['tabS', 'pS'], perfil: ['tabP', 'pP'] };
 const ir = t => {
-  const p = t === 'perfil';
-  $('tabV').setAttribute('aria-selected', !p); $('tabP').setAttribute('aria-selected', p);
-  $('pV').hidden = p; $('pP').hidden = !p; $('nuevo').hidden = p || !N;
+  if (staff() && (t === 'perfil' || t === 'asesores')) t = 'vehiculos';
+  if (!SEC[t]) t = 'vehiculos';
+  for (const [k, [tb, pn]] of Object.entries(SEC)) { $(tb).setAttribute('aria-selected', k === t); $(pn).hidden = k !== t; }
+  $('nuevo').hidden = t !== 'vehiculos' || !N;
   if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  if (t === 'asesores') pintarAsesores(); if (t === 'ventas') pintarVentas();
   scrollTo(0, 0);
 };
-$('tabV').onclick = () => ir('vehiculos'); $('tabP').onclick = () => ir('perfil');
+$('tabV').onclick = () => ir('vehiculos'); $('tabP').onclick = () => ir('perfil'); $('tabA').onclick = () => ir('asesores'); $('tabS').onclick = () => ir('ventas');
+const pintarTabs = () => { $('tabP').hidden = staff(); $('tabA').hidden = staff(); $('tabS').hidden = !N; $('borrarTodo').closest('.card').hidden = staff(); };
 
 /* ───── lista ───── */
 const estado = v => v.vendido ? 'v' : v.oculto ? 'o' : 'd';
@@ -399,7 +469,7 @@ function pintarLista() {
     return `<article class="row ${v.oculto ? 'off' : ''}" data-id="${esc(v.id)}">
       <div class="th">${f ? `<img src="${esc(f.t)}" alt="" loading="lazy">` : camion}</div>
       <div><h3>${esc(titulo(v))}</h3>
-        <div class="meta"><span>${esc(v.ref)}</span>${v.anio ? `<span>${v.anio}</span>` : ''}${v.km ? `<span>${Number(v.km).toLocaleString('es-CO')} km</span>` : ''}<span>${(v.fotos || []).length} foto${(v.fotos || []).length === 1 ? '' : 's'}</span></div>
+        <div class="meta"><span>${esc(v.ref)}</span>${v.anio ? `<span>${v.anio}</span>` : ''}${v.km ? `<span>${Number(v.km).toLocaleString('es-CO')} km</span>` : ''}<span>${(v.fotos || []).length} foto${(v.fotos || []).length === 1 ? '' : 's'}</span>${(!staff() && v.asesor_id && ASES.find(a => a.id === v.asesor_id)) ? `<span>Asesor: ${esc(ASES.find(a => a.id === v.asesor_id).nombre)}</span>` : ''}</div>
         <div style="margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="price">${v.precio ? pesos(v.precio) : 'Precio a consultar'}</span><span class="tag ${estado(v)}">${v.vendido ? 'Vendido' : v.oculto ? 'Oculto' : 'Disponible'}</span></div></div>
       <div class="acts"><button class="btn sm" data-a="edit">Editar</button><button class="btn sm" data-a="vend">${v.vendido ? 'Reactivar' : 'Marcar vendido'}</button><button class="btn sm" data-a="hide">${v.oculto ? 'Mostrar' : 'Ocultar'}</button><button class="btn sm danger" data-a="del">Eliminar</button></div>
     </article>`;
@@ -439,6 +509,10 @@ function confirmar(t, p) {
 let edV = null, fotos = [], nuevas = [], subiendo = 0;
 const ID = { vRef: 'ref', vMarca: 'marca', vModelo: 'modelo', vColor: 'color', vMotor: 'motor', vNota: 'nota' };
 function abrirEd(v) {
+  if (!v && !staff() && VEH.length >= LIMV[nivel()]) return toast('Tu plan ' + NOMV[nivel()] + ' permite hasta ' + LIMV[nivel()] + ' vehículos. Sube de plan para agregar más.', true);
+  $('fAs').hidden = staff() || !ASES.length;
+  $('vAsesor').innerHTML = '<option value="">Sin asesor (WhatsApp del negocio)</option>' + ASES.filter(a => a.activo || a.id === v?.asesor_id).map(a => `<option value="${esc(a.id)}">${esc(a.nombre)}</option>`).join('');
+  $('vAsesor').value = v?.asesor_id || '';
   edV = v || null; fotos = (v?.fotos || []).map(f => ({ ...f })); nuevas = []; subiendo = 0;
   $('edT').textContent = v ? 'Editar vehículo' : 'Agregar vehículo';
   for (const [el, k] of Object.entries(ID)) $(el).value = v?.[k] ?? '';
@@ -493,7 +567,7 @@ $('fVeh').onsubmit = async e => {
   if (anio != null && (anio < 1950 || anio > new Date().getFullYear() + 1)) return er.textContent = 'Revisa el año.';
   if (subiendo) return er.textContent = 'Espera a que terminen de subir las fotos.';
   const obj = { ...(edV ? { id: edV.id, orden: edV.orden } : {}), ref, marca, modelo, tipo: $('vTipo').value, color: $('vColor').value.trim(), transmision: $('vTrans').value, combustible: $('vComb').value,
-    motor: $('vMotor').value.trim(), traccion: $('vTrac').value, nota: $('vNota').value.trim(), anio, km, precio, vendido: $('vVendido').checked, oculto: $('vOculto').checked, fotos };
+    motor: $('vMotor').value.trim(), traccion: $('vTrac').value, nota: $('vNota').value.trim(), anio, km, precio, vendido: $('vVendido').checked, oculto: $('vOculto').checked, fotos, ...(staff() ? {} : { asesor_id: $('vAsesor').value || null }) };
   try {
     await ocupado($('vSave'), async () => {
       $('vSave').textContent = 'Guardando…';
@@ -557,11 +631,131 @@ $('borrarTodo').onclick = async () => {
 };
 $('reiniciar').onclick = async () => { if (await confirmar('¿Reiniciar el demo?', 'Se borran los cambios de prueba y vuelve a los datos de ejemplo.')) { Store.reiniciar(); await recargar(); pintarTodo(); ir('vehiculos'); toast('Demo reiniciado'); } };
 
+/* ───── plan, asesores y ventas ───── */
+const NV = { esencial: 0, negocio: 1, pro: 2 }, NOMV = { esencial: 'Esencial', negocio: 'Negocio', pro: 'Pro' };
+const LIMV = { esencial: 50, negocio: 300, pro: Infinity }, LIMA = { esencial: 3, negocio: 5, pro: 15 };
+const nivel = () => ROL.nivel || 'pro';
+const tiene = n => NV[nivel()] >= NV[n];
+const staff = () => ROL.rol === 'staff';
+const enPrueba = () => ROL.plan === 'prueba';
+const bdg = nom => enPrueba() && NV[ROL.nivel_base || 'esencial'] < NV[nom.toLowerCase()] ? ' <span class="plan sm">Plan ' + nom + '</span>' : '';
+const lnkPlan = nom => '<a href="https://wa.me/573127921501?text=' + encodeURIComponent('Hola, quiero pasar mi catálogo al plan ' + nom) + '" target="_blank" rel="noopener">Pedir el plan ' + nom + '</a>';
+
+function tablaPlanes() {
+  const F = [['Vehículos', '50', '300', 'Sin límite'], ['Asesores en tu catálogo', '3', '5', '15'], ['Cuenta propia para cada asesor', '—', '✓', '✓'], ['Ventas del negocio y por asesor', '—', '✓', '✓'],
+    ['Cada asesor ve sus propias ventas', '—', '✓', '✓'], ['Comisión por asesor y exportar a Excel', '—', '—', '✓']];
+  return '<div style="overflow-x:auto"><table class="ptab"><tr><th>Qué incluye cada plan</th><th>Esencial</th><th>Negocio</th><th>Pro</th></tr>'
+    + F.map(f => '<tr><td>' + f[0] + '</td>' + f.slice(1).map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</table></div>'
+    + '<p class="hint" style="margin:8px 0 0">Hoy ves todo para que lo pruebes. Al terminar la prueba te quedas con las funciones del plan que elijas.</p>';
+}
+function pintarPlan() {
+  const b = ROL.nivel_base || nivel(); if (staff() || !N) { $('planBox').innerHTML = ''; return; }
+  const inc = { esencial: 'Catálogo con tu marca, hasta 50 vehículos y hasta 3 asesores.', negocio: 'Hasta 300 vehículos, hasta 5 asesores con cuenta propia y ventas por asesor.', pro: 'Vehículos sin límite, hasta 15 asesores, comisiones y exportar a Excel.' };
+  $('planBox').innerHTML = '<div class="card" style="margin-bottom:14px"><h2>Tu plan <span class="plan">' + NOMV[b] + '</span></h2><p style="margin:0;color:var(--soft)">' + esc(inc[b]) + (enPrueba() ? ' Durante la prueba gratis tienes todas las funciones (como Pro).' : '') + '</p>'
+    + '<p class="hint" style="margin:8px 0 0">Vehículos: ' + VEH.length + (LIMV[b] === Infinity ? '' : ' de ' + LIMV[b]) + ' · Asesores: ' + ASES.length + ' de ' + LIMA[b] + '</p>'
+    + (enPrueba() ? tablaPlanes() : '') + (b !== 'pro' ? '<div style="margin-top:12px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/573127921501?text=' + encodeURIComponent('Hola, quiero pasar mi catálogo al plan ' + (b === 'esencial' ? 'Negocio' : 'Pro')) + '">Pedir el plan ' + (b === 'esencial' ? 'Negocio' : 'Pro') + '</a></div>' : '') + '</div>';
+}
+function pintarDemoBar() {
+  const d = $('planBar'); if (!DEMO) { d.hidden = true; return; }
+  d.hidden = false; d.innerHTML = '<span>Modo demostración · Ver como plan:</span><span class="pbar">' + ['esencial', 'negocio', 'pro'].map(k => '<button type="button" data-nv="' + k + '" aria-pressed="' + (nivel() === k) + '">' + NOMV[k] + '</button>').join('') + '</span>';
+  d.querySelectorAll('[data-nv]').forEach(b => b.onclick = async () => { await Store.cambiarNivelDemo(b.dataset.nv); await recargar(); pintarTodo(); ir('vehiculos'); });
+}
+
+/* asesores */
+const waAs = a => a.whatsapp ? '+' + a.whatsapp : 'WhatsApp del negocio';
+function pintarAsesores() {
+  const el = $('pA'); if (staff() || !N) { el.innerHTML = ''; return; }
+  const lim = LIMA[nivel()], b = ROL.nivel_base || nivel();
+  el.innerHTML = '<div class="card asc"><h2>Tus asesores</h2><p style="margin:0 0 10px;color:var(--soft)">Cada asesor aparece en el catálogo con su propio WhatsApp en los vehículos que le asignes. Tu plan ' + NOMV[b] + ' permite hasta ' + lim + ' (' + ASES.length + ' de ' + lim + ').</p><button class="btn pri" id="aNuevo" type="button">+ Agregar asesor</button></div>'
+    + (ASES.length ? ASES.map(a => { const em = (EQ.find(e => e.asesor_id === a.id) || {}).email, n = VEH.filter(v => v.asesor_id === a.id).length;
+      return '<article class="card asc" data-id="' + esc(a.id) + '"><h3>' + esc(a.nombre) + (a.activo ? '' : ' <span class="tag o">Oculto</span>') + '</h3><div class="meta">' + (a.cargo ? '<span>' + esc(a.cargo) + '</span>' : '') + '<span>' + esc(waAs(a)) + '</span><span>' + n + ' vehículo' + (n === 1 ? '' : 's') + '</span>'
+        + (em ? '<span>Cuenta: ' + esc(em) + '</span>' : '') + (tiene('pro') && COM[a.id] ? '<span>Comisión ' + COM[a.id] + '%</span>' : '') + '</div><div class="acts"><button class="btn sm" data-a="edit">Editar</button><button class="btn sm danger" data-a="del">Eliminar</button></div></article>'; }).join('')
+      : '<div class="empty"><b>Aún no tienes asesores</b>Agrega a quienes atienden a tus clientes. Si trabajas solo, no necesitas agregar nada: se usa tu WhatsApp.</div>')
+    + (tiene('negocio') ? '' : '<div class="lock"><b>Cuentas propias para cada asesor</b>Con el plan Negocio cada asesor entra con su correo y ve solo sus vehículos y sus ventas. ' + lnkPlan('Negocio') + '</div>');
+  $('aNuevo').onclick = () => abrirAs();
+}
+$('pA').onclick = async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return; const a = ASES.find(x => x.id === b.closest('.asc')?.dataset.id); if (!a) return;
+  if (b.dataset.a === 'edit') return abrirAs(a);
+  if (await confirmar('¿Eliminar a ' + a.nombre + '?', 'Sus vehículos quedan sin asesor (se usa el WhatsApp del negocio) y se borra su cuenta de acceso, si la tenía.')) {
+    try { await Store.borrarAsesor(a.id); await recargar(); pintarTodo(); toast('Asesor eliminado'); } catch (er) { toast(er.message, true); }
+  }
+};
+let edA = null;
+function abrirAs(a) {
+  if (!a && ASES.length >= LIMA[nivel()]) return toast('Tu plan ' + NOMV[nivel()] + ' permite hasta ' + LIMA[nivel()] + ' asesor(es). Sube de plan para agregar más.', true);
+  edA = a || null; $('edAT').textContent = a ? 'Editar asesor' : 'Agregar asesor';
+  $('aNom').value = a?.nombre || ''; $('aCargo').value = a?.cargo || ''; $('aWa').value = a?.whatsapp || ''; $('aAct').checked = a ? !!a.activo : true;
+  $('aMail').value = (a && (EQ.find(e => e.asesor_id === a.id) || {}).email) || ''; $('aCom').value = (a && COM[a.id]) || '';
+  $('fAMail').hidden = !tiene('negocio'); $('fACom').hidden = !tiene('pro');
+  $('aLock').innerHTML = (tiene('negocio') ? '' : '<div class="lock"><b>Cuenta propia</b>Disponible desde el plan Negocio. ' + lnkPlan('Negocio') + '</div>') + (tiene('pro') ? '' : '<div class="lock"><b>Comisión por venta</b>Disponible en el plan Pro. ' + lnkPlan('Pro') + '</div>');
+  $('aMail').labels[0].innerHTML = 'Correo para que entre a su propio panel (opcional)' + bdg('Negocio'); $('aCom').labels[0].innerHTML = 'Comisión por venta (%)' + bdg('Pro');
+  $('aErr').textContent = ''; $('edA').showModal();
+}
+$('aCancel').onclick = $('edAX').onclick = () => $('edA').close();
+$('fAse').onsubmit = async e => {
+  e.preventDefault(); const er = $('aErr'); er.textContent = '';
+  const nombre = $('aNom').value.trim(), wa = solo($('aWa').value), mail = $('aMail').value.trim().toLowerCase(), com = $('aCom').value === '' ? 0 : Number($('aCom').value);
+  if (nombre.length < 2) return er.textContent = 'Escribe el nombre del asesor.';
+  if (wa && !/^\d{10,15}$/.test(wa)) return er.textContent = 'El WhatsApp debe tener entre 10 y 15 números, con el 57 adelante.';
+  if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return er.textContent = 'Revisa el correo.';
+  if (!(com >= 0 && com <= 100)) return er.textContent = 'La comisión va de 0 a 100.';
+  try {
+    await ocupado($('aSave'), async () => {
+      $('aSave').textContent = 'Guardando…';
+      const r = await Store.guardarAsesor({ ...(edA ? { id: edA.id } : {}), nombre, cargo: $('aCargo').value.trim(), whatsapp: wa, activo: $('aAct').checked });
+      const id = r?.id || edA?.id;
+      if (tiene('negocio') && (mail || (edA && EQ.some(x => x.asesor_id === id)))) await Store.guardarEquipo(id, mail);
+      if (tiene('pro') && id) await Store.guardarComision(id, com);
+    });
+    $('edA').close(); await recargar(); pintarTodo(); toast(edA ? 'Cambios guardados' : 'Asesor agregado'); edA = null;
+  } catch (x) { er.textContent = x.message; }
+};
+
+/* ventas */
+let PER = 'mes';
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function rango() {
+  const h = new Date(); let d = new Date(h), a = new Date(h);
+  if (PER === '7') d.setDate(h.getDate() - 6); else if (PER === '30') d.setDate(h.getDate() - 29);
+  else if (PER === 'mes') d = new Date(h.getFullYear(), h.getMonth(), 1);
+  else if (PER === 'ant') { d = new Date(h.getFullYear(), h.getMonth() - 1, 1); a = new Date(h.getFullYear(), h.getMonth(), 0); }
+  else if (PER === 'f') return [($('sD') && $('sD').value) || ymd(h), ($('sH') && $('sH').value) || ymd(h)];
+  return [ymd(d), ymd(a)];
+}
+let ULT = null;
+async function pintarVentas() {
+  const el = $('pS'); if (!N) { el.innerHTML = ''; return; }
+  if (!tiene('negocio')) { el.innerHTML = '<div class="card"><h2>Ventas</h2><div class="lock"><b>Mira cuánto vende tu negocio y cada asesor</b>Vendidos y valor por periodo, ventas por asesor y, en Pro, comisiones y exportación a Excel. Disponible desde el plan Negocio. ' + lnkPlan('Negocio') + '</div></div>'; return; }
+  const [d, h] = rango();
+  el.innerHTML = '<div class="card"><h2>' + (staff() ? 'Mis ventas' : 'Ventas') + '</h2><div class="pbar">' + [['7', '7 días'], ['30', '30 días'], ['mes', 'Este mes'], ['ant', 'Mes pasado'], ['f', 'Fechas']].map(([k, t]) => '<button type="button" data-p="' + k + '" aria-pressed="' + (PER === k) + '">' + t + '</button>').join('') + '</div>'
+    + (PER === 'f' ? '<div class="grid2" style="margin-top:10px"><div class="f"><label for="sD">Desde</label><input id="sD" type="date" value="' + d + '"></div><div class="f"><label for="sH">Hasta</label><input id="sH" type="date" value="' + h + '"></div></div>' : '')
+    + '<div id="sb" style="margin-top:12px"><p class="hint">Cargando…</p></div></div>';
+  el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { PER = b.dataset.p; pintarVentas(); });
+  if (PER === 'f') { $('sD').onchange = $('sH').onchange = () => pintarVentas(); }
+  let r; try { r = await Store.resumen(d, h); } catch (er) { $('sb').innerHTML = '<div class="err">' + esc(er.message) + '</div>'; return; }
+  ULT = r; const t = r.total, pro = r.nivel === 'pro', sf = staff(), max = Math.max(1, ...r.por_asesor.map(x => x.valor_vendido));
+  const tile = (n, t2) => '<div class="stat"><b>' + n + '</b><span>' + t2 + '</span></div>';
+  $('sb').innerHTML = '<div class="stats c4">' + tile(t.vendidos, sf ? 'Mis vendidos' : 'Vendidos') + tile(pesos(t.valor_vendido), 'Valor vendido') + tile(t.disponibles, 'Disponibles') + tile(pesos(t.valor_disponible), 'Valor del inventario')
+    + (pro ? tile(pesos(t.comision), sf ? 'Mi comisión' : 'Comisiones') + (sf ? '' : tile(pesos(t.valor_vendido - t.comision), 'Para el negocio')) : '') + '</div>'
+    + '<h3 style="margin:16px 0 0">' + (sf ? 'Mi resumen' : 'Por asesor') + '</h3>'
+    + (r.por_asesor.length ? r.por_asesor.map(x => '<div class="pb"><span class="n">' + esc(x.nombre) + '</span><span class="v">' + pesos(x.valor_vendido) + ' · ' + x.vendidos + ' vendido' + (x.vendidos === 1 ? '' : 's') + (pro && x.comision_pct ? ' · comisión ' + pesos(x.comision) : '') + '</span><span class="bar"><i style="width:' + Math.round(x.valor_vendido / max * 100) + '%"></i></span></div>').join('') : '<p class="hint">Aún no hay datos.</p>')
+    + (pro ? (sf ? '' : '<div style="margin-top:12px"><button class="btn sm" id="csv" type="button">Descargar Excel (CSV)</button></div>') : '<div class="lock"><b>Exportar a Excel y comisiones por asesor</b>Disponible en el plan Pro. ' + lnkPlan('Pro') + '</div>')
+    + '<p class="hint" style="margin:12px 0 0">Valores estimados: el precio publicado de cada vehículo marcado como vendido, en la fecha en que lo marcaste. Los vendidos antes de existir esta función no tienen fecha y no entran en el periodo (' + t.vendidos_total + ' vendidos en total).</p>';
+  const c = $('csv'); if (c) c.onclick = () => descargarCsv(r, d, h);
+}
+function descargarCsv(r, d, h) {
+  const q2 = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['Asesor', 'Vendidos en el periodo', 'Valor vendido', 'Disponibles', 'Valor del inventario', 'Comision %', 'Comision', 'Para el negocio']].concat(r.por_asesor.map(x => [x.nombre, x.vendidos, x.valor_vendido, x.disponibles, x.valor_disponible, x.comision_pct, x.comision, x.valor_vendido - x.comision]));
+  const blob = new Blob(['\ufeff' + rows.map(l => l.map(q2).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'ventas-' + d + '-a-' + h + '.csv'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
 /* ───── arranque ───── */
 (async () => {
   if (matchMedia('(prefers-color-scheme: dark)').matches) document.querySelector('meta[name=theme-color]').content = '#0f1012';
   const s = await Store.sesion().catch(() => null);
-  if (s) { await iniciar(); if (location.hash === '#perfil') ir('perfil'); } else pintarLogin();
+  if (s) { await iniciar(); const h = location.hash.slice(1); if (SEC[h]) ir(h); } else pintarLogin();
 })();
 })();
 </script>

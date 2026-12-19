@@ -384,7 +384,9 @@ const nombreCorto = (A.nombre || '').split(' ')[0];
 const pesos = n => '$' + Number(n).toLocaleString('es-CO');
 const titulo = v => [v.marca, v.modelo].filter(Boolean).join(' ') || 'Vehículo';
 const url = id => location.origin + location.pathname + location.search + (id ? '#' + id : '');
-const wa = t => 'https://wa.me/' + String(A.whatsapp || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(t);
+const ASE = (datos.asesores || []).filter(a => a.whatsapp);
+const asesorDe = v => (v && v.asesor_id) ? ASE.find(a => a.id === v.asesor_id) || null : null;
+const wa = (t, v) => 'https://wa.me/' + String((asesorDe(v) || A).whatsapp || '').replace(/\D/g, '') + '?text=' + encodeURIComponent(t);
 const tel = 'tel:' + String(A.telefono || '').replace(/[^\d+]/g, '');
 const msgGeneral = `Hola${nombreCorto ? ' ' + nombreCorto : ''}, vi tu catálogo de vehículos y quiero más información.`;
 const msgCarro = v => `Hola${nombreCorto ? ' ' + nombreCorto : ''}, me interesa el ${titulo(v)}${v.anio ? ' ' + v.anio : ''} (ref. ${v.id}) que vi en tu catálogo. ¿Sigue disponible? ${url(v.id)}`;
@@ -462,7 +464,7 @@ const tarjeta = v => {
       <h3><button type="button" data-id="${esc(v.id)}">${esc(v.modelo || v.tipo || 'Vehículo')}</button></h3>
       <div class="specs">${specs(v).map(s => `<span>${esc(s)}</span>`).join('')}</div>
       <div class="foot">${v.precio ? `<span class="price">${pesos(v.precio)}</span>` : '<span class="price ask">Precio a consultar</span>'}
-        <a class="mini" href="${esc(wa(msgCarro(v)))}" target="_blank" rel="noopener" aria-label="Preguntar por WhatsApp por ${esc(titulo(v))}"><svg viewBox="0 0 24 24" fill="currentColor"><use href="#i-wa"/></svg></a></div>
+        <a class="mini" href="${esc(wa(msgCarro(v), v))}" target="_blank" rel="noopener" aria-label="Preguntar por WhatsApp por ${esc(titulo(v))}"><svg viewBox="0 0 24 24" fill="currentColor"><use href="#i-wa"/></svg></a></div>
     </div></article>`;
 };
 const pintar = () => {
@@ -508,7 +510,8 @@ const abrir = id => {
     ['Carrocería', cur.tipo], ['Placa termina en', cur.id.slice(-1)], ['Referencia', cur.id]].filter(f => f[1] !== undefined && f[1] !== '');
   $('fSheet').innerHTML = filas.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join('');
   $('fNote').textContent = cur.nota || (cur.precio && cur.anio ? '' : 'Pregúntame por el precio, el año y el kilometraje de este vehículo.');
-  $('fWa').href = wa(msgCarro(cur));
+  $('fWa').href = wa(msgCarro(cur), cur);
+  { const a = asesorDe(cur); let at = $('fAtiende'); if (!at) { at = document.createElement('p'); at.id = 'fAtiende'; at.style.cssText = 'margin:8px 0 0;font-size:13px;opacity:.75'; $('fWa').insertAdjacentElement('afterend', at); } at.textContent = a ? 'Te atiende ' + a.nombre + (a.cargo ? ' · ' + a.cargo : '') : ''; }
   $('fThumbs').innerHTML = cur.fotos.map((f, j) => `<button type="button" data-i="${j}" aria-label="Foto ${j + 1}"><img src="${f.t}" alt="" loading="lazy"></button>`).join('');
   const varias = cur.fotos.length > 1;
   $('fPrev').hidden = $('fNext').hidden = !varias; $('fThumbs').hidden = !varias;

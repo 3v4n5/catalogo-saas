@@ -26,9 +26,13 @@
   const ext = b => b.type === 'image/webp' ? 'webp' : 'jpg';
 
   /* ─────────── MODO DEMO ─────────── */
-  const KD = 'catalogo-demo-v2';
-  const semilla = () => ({
-    sesion: false,
+  const KD = 'catalogo-demo-v3';
+  const LIMV = { esencial: 50, negocio: 300, pro: Infinity }, LIMA = { esencial: 3, negocio: 5, pro: 15 };
+  const dia = (d, n) => { const x = new Date(Date.now() - n * 864e5); x.setHours(11, 0, 0, 0); return x.toISOString(); };
+  const semilla0 = () => ({
+    sesion: false, sesionEmail: '', nivel: 'pro',
+    asesores: [{ id: 'as1', nombre: 'Laura Gómez', cargo: 'Asesora comercial', whatsapp: '573001111111', activo: true, orden: 0 }, { id: 'as2', nombre: 'Andrés Ríos', cargo: 'Asesor comercial', whatsapp: '573002222222', activo: true, orden: 1 }],
+    equipo: [{ asesor_id: 'as2', email: 'andres@demo.co' }], comisiones: { as1: 2, as2: 1.5 },
     negocio: { id: 'n1', slug: C.slug || 'demo', nombre: 'AutoMax Cali', cargo: 'Asesora comercial · Usados certificados', ciudad: 'Cali', telefono: '300 000 0000', whatsapp: '573000000000', correo: '', instagram: '', horario: 'Lun a sáb · 8 am a 6 pm', direccion: '', foto_url: '', destacado: 'ABC123', color_marca: '', fuente: 'moderna', plan: 'prueba', activo_hasta: new Date(Date.now() + 12 * 864e5).toISOString(), ejemplo: true },
     vehiculos: [
       { id: 'v1', ref: 'ABC123', marca: 'Kia', modelo: 'Sportage Zenith', tipo: 'SUV', color: 'Gris', anio: 2023, km: 24000, precio: 118000000, transmision: 'Automática', combustible: 'Gasolina', motor: '2.0', traccion: '4x2', vendido: false, oculto: false, orden: 0, fotos: [] },
@@ -36,25 +40,56 @@
       { id: 'v3', ref: 'GHI789', marca: 'Renault', modelo: 'Kwid', tipo: 'Hatchback', color: 'Blanco', anio: 2021, km: 52000, precio: 41000000, transmision: 'Mecánica', combustible: 'Gasolina', motor: '1.0', traccion: '4x2', vendido: true, oculto: false, orden: 2, fotos: [] },
     ],
   });
+  const semilla = () => {
+    const d = semilla0();
+    d.vehiculos.forEach((v, i) => { v.asesor_id = i % 2 ? 'as2' : 'as1'; });
+    [['JKL012', 'Chevrolet', 'Onix', 52000000, 'as1', 2], ['MNO345', 'Toyota', 'Corolla Cross', 98000000, 'as2', 5], ['PQR678', 'Hyundai', 'Tucson', 112000000, 'as1', 9], ['STU901', 'Nissan', 'Kicks', 74000000, 'as2', 14], ['VWX234', 'Ford', 'Fiesta', 38000000, 'as1', 18]]
+      .forEach(([ref, marca, modelo, precio, as, n], i) => d.vehiculos.push({ id: 'vs' + i, ref, marca, modelo, tipo: '', color: '', anio: 2020, km: 40000, precio, transmision: '', combustible: '', motor: '', traccion: '', nota: '', vendido: true, oculto: false, orden: 10 + i, fotos: [], asesor_id: as, vendido_en: dia(0, n) }));
+    return d;
+  };
   const leerD = () => { try { return JSON.parse(localStorage.getItem(KD)) || semilla(); } catch { return semilla(); } };
   const guardarD = d => { try { localStorage.setItem(KD, JSON.stringify(d)); } catch (e) { throw new Error('El navegador se quedó sin espacio de prueba. Borra fotos o usa Supabase para guardar de verdad.'); } };
 
+  const calcResumen = (d, desde, hasta, mi) => {
+    const nv = d.nivel || 'pro', pro = nv === 'pro';
+    if (nv === 'esencial') throw new Error('Las ventas por asesor están disponibles desde el plan Negocio.');
+    const dd = x => x ? new Date(x).toISOString().slice(0, 10) : null;
+    const V = d.vehiculos.filter(v => !mi || v.asesor_id === mi);
+    const A = d.asesores.filter(a => !mi || a.id === mi).map(a => ({ id: a.id, nombre: a.nombre, pct: pro ? (d.comisiones[a.id] || 0) : 0 }));
+    if (!mi) A.push({ id: null, nombre: 'Sin asesor asignado', pct: 0 });
+    const por = A.map(a => {
+      const mine = V.filter(v => (v.asesor_id || null) === a.id), vend = mine.filter(v => v.vendido && dd(v.vendido_en) >= desde && dd(v.vendido_en) <= hasta);
+      const disp = mine.filter(v => !v.vendido && !v.oculto), val = vend.reduce((t, v) => t + (v.precio || 0), 0);
+      return { asesor_id: a.id, nombre: a.nombre, disponibles: disp.length, valor_disponible: disp.reduce((t, v) => t + (v.precio || 0), 0), vendidos: vend.length, valor_vendido: val,
+        vendidos_total: mine.filter(v => v.vendido).length, comision_pct: a.pct, comision: pro ? Math.round(val * a.pct / 100) : 0 };
+    }).sort((a, b) => b.valor_vendido - a.valor_vendido || a.nombre.localeCompare(b.nombre));
+    const sum = k => por.reduce((t, x) => t + x[k], 0), dias = {};
+    V.filter(v => v.vendido && dd(v.vendido_en) >= desde && dd(v.vendido_en) <= hasta).forEach(v => { const k = dd(v.vendido_en); (dias[k] = dias[k] || { dia: k, valor: 0, vendidos: 0 }); dias[k].valor += v.precio || 0; dias[k].vendidos++; });
+    return { nivel: nv, estimado: true, total: { disponibles: sum('disponibles'), valor_disponible: sum('valor_disponible'), vendidos: sum('vendidos'), valor_vendido: sum('valor_vendido'), vendidos_total: sum('vendidos_total'), comision: sum('comision') },
+      por_asesor: por, por_dia: Object.values(dias).sort((a, b) => a.dia.localeCompare(b.dia)) };
+  };
+
   const demo = {
     modo: 'demo',
-    async publico() { const d = leerD(); return { negocio: d.negocio, vehiculos: d.vehiculos.filter(v => !v.oculto) }; },
+    async publico() { const d = leerD(); return { negocio: d.negocio, vehiculos: d.vehiculos.filter(v => !v.oculto), asesores: d.asesores.filter(a => a.activo) }; },
     async sesion() { return leerD().sesion ? { email: 'demo@catalogo.local' } : null; },
-    async entrar() { const d = leerD(); d.sesion = true; guardarD(d); return { email: 'demo@catalogo.local' }; },
+    async entrar(email) { const d = leerD(); d.sesion = true; d.sesionEmail = String(email || '').trim().toLowerCase(); guardarD(d); return { email: d.sesionEmail || 'demo@catalogo.local' }; },
     async registrar(e, p, nombre) { return demo.entrar(e, p); },
-    async salir() { const d = leerD(); d.sesion = false; guardarD(d); },
+    async registrarEquipo(e, p) { throw new Error('En el demo entra con andres@demo.co para ver la vista de un asesor.'); },
+    async recuperar() { throw new Error('En el demo no hay recuperación de contraseña.'); },
+    async salir() { const d = leerD(); d.sesion = false; d.sesionEmail = ''; guardarD(d); },
     async miNegocio() { return leerD().negocio; },
     async guardarNegocio(n) { const d = leerD(); d.negocio = { ...d.negocio, ...n }; guardarD(d); return d.negocio; },
     async borrarNegocio() { const d = semilla(); d.vehiculos = []; d.negocio = { ...d.negocio, nombre: '', cargo: '', telefono: '', whatsapp: '', foto_url: '', destacado: '', ejemplo: false }; d.sesion = false; guardarD(d); },
-    async vehiculos() { return leerD().vehiculos.slice().sort((a, b) => a.orden - b.orden); },
+    async vehiculos() { const d = leerD(), r = await demo.rol(); return d.vehiculos.filter(v => r.rol !== 'staff' || v.asesor_id === r.asesor_id).sort((a, b) => a.orden - b.orden); },
     async guardarVehiculo(v) {
       const d = leerD(); const x = { ...v };
       if (d.vehiculos.some(o => o.ref.toLowerCase() === x.ref.toLowerCase() && o.id !== x.id)) throw new Error('Ya tienes un vehículo con esa placa o referencia.');
-      if (!x.id) { x.id = uid(); x.orden = d.vehiculos.length ? Math.max(...d.vehiculos.map(o => o.orden)) + 1 : 0; d.vehiculos.push(x); }
-      else d.vehiculos = d.vehiculos.map(o => o.id === x.id ? { ...o, ...x } : o);
+      const r = await demo.rol(); if (r.rol === 'staff') x.asesor_id = r.asesor_id;
+      if (!x.id) {
+        const lim = LIMV[d.nivel || 'pro']; if (d.vehiculos.length >= lim) throw new Error('Tu plan permite hasta ' + lim + ' vehículos. Sube de plan para agregar más.');
+        x.id = uid(); x.orden = d.vehiculos.length ? Math.max(...d.vehiculos.map(o => o.orden)) + 1 : 0; if (x.vendido) x.vendido_en = hoy(); d.vehiculos.push(x);
+      } else d.vehiculos = d.vehiculos.map(o => { if (o.id !== x.id) return o; const y = { ...o, ...x }; if (y.vendido && !o.vendido) y.vendido_en = hoy(); else if (!y.vendido) y.vendido_en = null; else y.vendido_en = o.vendido_en; return y; });
       guardarD(d); return x;
     },
     async borrarVehiculo(id) { const d = leerD(); d.vehiculos = d.vehiculos.filter(o => o.id !== id); guardarD(d); },
@@ -64,6 +99,34 @@
     },
     async subirPerfil(file) { return aDataUrl(await procesar(file, 320, .8)); },
     async quitarFotos() {},
+    /* plan, asesores, cuentas y ventas */
+    async rol() {
+      const d = leerD(), nv = d.nivel || 'pro', em = d.sesionEmail || '';
+      const eq = d.equipo.find(e => e.email === em);
+      if (eq && em) {
+        if (nv === 'esencial') return { rol: null, sin_acceso: true };
+        const a = d.asesores.find(x => x.id === eq.asesor_id); return { rol: 'staff', asesor_id: a.id, asesor_nombre: a.nombre, nivel: nv, negocio_id: d.negocio.id };
+      }
+      return { rol: 'dueno', negocio_id: d.negocio.id, nivel: nv, nivel_base: nv, plan: 'demo', activo_hasta: null };
+    },
+    async cambiarNivelDemo(n) { const d = leerD(); d.nivel = n; guardarD(d); },
+    async asesores() { return leerD().asesores.slice().sort((a, b) => a.orden - b.orden); },
+    async guardarAsesor(a) {
+      const d = leerD(), x = { ...a };
+      if (!x.id) { const lim = LIMA[d.nivel || 'pro']; if (d.asesores.length >= lim) throw new Error('Tu plan permite hasta ' + lim + ' asesor(es). Sube de plan para agregar más.'); x.id = uid(); x.orden = d.asesores.length; x.activo = x.activo !== false; d.asesores.push(x); }
+      else d.asesores = d.asesores.map(o => o.id === x.id ? { ...o, ...x } : o);
+      guardarD(d); return x;
+    },
+    async borrarAsesor(id) { const d = leerD(); d.asesores = d.asesores.filter(a => a.id !== id); d.equipo = d.equipo.filter(e => e.asesor_id !== id); delete d.comisiones[id]; d.vehiculos.forEach(v => { if (v.asesor_id === id) v.asesor_id = null; }); guardarD(d); },
+    async equipo() { return leerD().equipo.slice(); },
+    async guardarEquipo(asesor_id, email) {
+      const d = leerD(); email = String(email || '').trim().toLowerCase();
+      if (d.nivel === 'esencial') throw new Error('Las cuentas propias están disponibles desde el plan Negocio.');
+      d.equipo = d.equipo.filter(e => e.asesor_id !== asesor_id); if (email) d.equipo.push({ asesor_id, email }); guardarD(d);
+    },
+    async comisiones() { const c = leerD().comisiones; return Object.keys(c).map(k => ({ asesor_id: k, pct: c[k] })); },
+    async guardarComision(asesor_id, pct) { const d = leerD(); d.comisiones[asesor_id] = Number(pct) || 0; guardarD(d); },
+    async resumen(desde, hasta) { const d = leerD(), r = await demo.rol(); return calcResumen(d, desde, hasta, r.rol === 'staff' ? r.asesor_id : null); },
     enlace(slug) { return 'index.html' + (slug && slug !== 'demo' ? '?n=' + slug : ''); },
     reiniciar() { localStorage.removeItem(KD); },
   };
@@ -81,7 +144,7 @@
     'Invalid login credentials': 'Correo o contraseña incorrectos.',
     'Email not confirmed': 'Falta confirmar tu correo. Revisa tu bandeja de entrada.',
     'User already registered': 'Ese correo ya tiene cuenta.',
-  }[m] || (/duplicate key.*ref/i.test(m) ? 'Ya tienes un vehículo con esa placa o referencia.' : m));
+  }[m] || (/cat_equipo_email/i.test(m) ? 'Ese correo ya está asignado a otro asesor.' : /duplicate key.*ref/i.test(m) ? 'Ya tienes un vehículo con esa placa o referencia.' : m));
   async function refrescar() {
     if (!ses || !ses.refresh_token) return false;
     const r = await fetch(base + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { apikey: C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: ses.refresh_token }) });
@@ -97,7 +160,8 @@
   }
   const J = { 'Content-Type': 'application/json' };
   const pub = p => `${base}/storage/v1/object/public/fotos/${p}`;
-  let miN = null;
+  let miN = null, miRol = null;
+  const reset = () => { miN = null; miRol = null; };
 
   const sb = {
     modo: 'supabase',
@@ -105,32 +169,37 @@
       const n = (await api('/rest/v1/negocios?select=*&slug=eq.' + encodeURIComponent(slug) + '&publicado=eq.true&limit=1', {}, false))[0];
       if (!n) return { negocio: null, vehiculos: [] };
       const v = await api('/rest/v1/vehiculos?select=*&oculto=eq.false&order=orden.asc&negocio_id=eq.' + n.id, {}, false);
-      return { negocio: n, vehiculos: v };
+      const as = await api('/rest/v1/cat_asesores?select=id,nombre,cargo,whatsapp,orden&activo=eq.true&order=orden.asc&negocio_id=eq.' + n.id, {}, false).catch(() => []);
+      return { negocio: n, vehiculos: v, asesores: as };
     },
     async sesion() { if (!ses) return null; if (ses.expires_at && ses.expires_at * 1000 < Date.now() + 30000 && !(await refrescar())) return null; return ses ? { email: ses.user?.email || '' } : null; },
     async entrar(email, pass) {
       const r = await fetch(base + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass }) });
-      if (!r.ok) await falla(r); guardarSes(await r.json()); miN = null; return { email };
+      if (!r.ok) await falla(r); guardarSes(await r.json()); reset(); return { email };
     },
     async registrar(email, pass, nombre) {
       const r = await fetch(base + '/auth/v1/signup', { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass }) });
       if (!r.ok) await falla(r); const j = await r.json();
       if (!j.access_token) throw new Error('Cuenta creada. Confirma tu correo y luego inicia sesión.');
-      guardarSes(j); miN = null;
+      guardarSes(j); reset();
       await sb.guardarNegocio({ nombre: nombre || email.split('@')[0] }); return { email };
     },
-    async salir() { try { await api('/auth/v1/logout', { method: 'POST' }); } catch {} guardarSes(null); miN = null; },
+    async salir() { try { await api('/auth/v1/logout', { method: 'POST' }); } catch {} guardarSes(null); reset(); },
     async miNegocio() {
       if (miN) return miN;
       const uidU = ses?.user?.id; if (!uidU) throw new Error('Sin sesión');
-      miN = (await api('/rest/v1/negocios?select=*&user_id=eq.' + uidU + '&limit=1'))[0] || null; return miN;
+      const r = await sb.rol();
+      miN = r.rol === 'staff'
+        ? (await api('/rest/v1/negocios?select=*&id=eq.' + r.negocio_id + '&limit=1'))[0] || null
+        : (await api('/rest/v1/negocios?select=*&user_id=eq.' + uidU + '&limit=1'))[0] || null;
+      return miN;
     },
     async guardarNegocio(n) {
       const actual = await sb.miNegocio().catch(() => null);
       if (!actual) {
         const slug = slugify(n.slug || n.nombre) + '-' + Math.random().toString(36).slice(2, 6);
         const r = await api('/rest/v1/negocios', { method: 'POST', headers: { ...J, Prefer: 'return=representation' }, body: JSON.stringify({ user_id: ses.user.id, slug, ...n }) });
-        return (miN = r[0]);
+        miRol = null; return (miN = r[0]);
       }
       const r = await api('/rest/v1/negocios?id=eq.' + actual.id, { method: 'PATCH', headers: { ...J, Prefer: 'return=representation' }, body: JSON.stringify(n) });
       return (miN = r[0]);
@@ -141,9 +210,10 @@
       await api('/rest/v1/negocios?id=eq.' + n.id, { method: 'DELETE' }); // borra también sus vehículos (cascade)
       await sb.salir();
     },
-    async vehiculos() { const n = await sb.miNegocio(); return n ? api('/rest/v1/vehiculos?select=*&order=orden.asc&negocio_id=eq.' + n.id) : []; },
+    async vehiculos() { const n = await sb.miNegocio(); if (!n) return []; const r = await sb.rol(); return api('/rest/v1/vehiculos?select=*&order=orden.asc&negocio_id=eq.' + n.id + (r.rol === 'staff' ? '&asesor_id=eq.' + r.asesor_id : '')); },
     async guardarVehiculo(v) {
-      const n = await sb.miNegocio(); const x = { ...v, negocio_id: n.id };
+      const n = await sb.miNegocio(); const x = { ...v, negocio_id: n.id }; const rl = await sb.rol(); if (rl.rol === 'staff') x.asesor_id = rl.asesor_id;
+      delete x.vendido_en; if (x.asesor_id === '') x.asesor_id = null;
       if (!x.id) { delete x.id; const lista = await sb.vehiculos(); x.orden = lista.length ? Math.max(...lista.map(o => o.orden)) + 1 : 0; }
       const r = x.id
         ? await api('/rest/v1/vehiculos?id=eq.' + x.id, { method: 'PATCH', headers: { ...J, Prefer: 'return=representation' }, body: JSON.stringify(x) })
@@ -166,6 +236,38 @@
       const rutas = fotos.flatMap(f => [f.g, f.t]).filter(u => u && u.includes('/object/public/fotos/')).map(u => decodeURIComponent(u.split('/object/public/fotos/')[1]));
       if (rutas.length) try { await api('/storage/v1/object/fotos', { method: 'DELETE', headers: J, body: JSON.stringify({ prefixes: rutas }) }); } catch {}
     },
+async registrarEquipo(email, pass) {
+      const r = await fetch(base + '/auth/v1/signup', { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass }) });
+      if (!r.ok) await falla(r); const j = await r.json();
+      if (!j.access_token) throw new Error('Cuenta creada. Confirma tu correo (revisa tu bandeja) y luego inicia sesión.');
+      guardarSes(j); reset(); return { email };
+    },
+    async recuperar(email) {
+      const r = await fetch(base + '/auth/v1/recover', { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email }) });
+      if (!r.ok) await falla(r);
+    },
+    /* plan, asesores, cuentas y ventas */
+    async rol() { if (miRol) return miRol; miRol = await api('/rest/v1/rpc/cat_mi_rol', { method: 'POST', headers: J, body: '{}' }); return miRol; },
+    async asesores() { const n = await sb.miNegocio(); return n ? api('/rest/v1/cat_asesores?select=*&order=orden.asc&negocio_id=eq.' + n.id) : []; },
+    async guardarAsesor(a) {
+      const n = await sb.miNegocio(); const x = { nombre: a.nombre, cargo: a.cargo || '', whatsapp: a.whatsapp || '', activo: a.activo !== false, negocio_id: n.id };
+      if (a.id) { const r = await api('/rest/v1/cat_asesores?id=eq.' + a.id, { method: 'PATCH', headers: { ...J, Prefer: 'return=representation' }, body: JSON.stringify(x) }); return r[0]; }
+      const l = await sb.asesores(); x.orden = l.length ? Math.max(...l.map(o => o.orden)) + 1 : 0;
+      const r = await api('/rest/v1/cat_asesores', { method: 'POST', headers: { ...J, Prefer: 'return=representation' }, body: JSON.stringify(x) }); return r[0];
+    },
+    async borrarAsesor(id) { await api('/rest/v1/cat_asesores?id=eq.' + id, { method: 'DELETE' }); },
+    async equipo() { const n = await sb.miNegocio(); return n ? api('/rest/v1/cat_equipo?select=asesor_id,email&negocio_id=eq.' + n.id) : []; },
+    async guardarEquipo(asesor_id, email) {
+      const n = await sb.miNegocio(); email = String(email || '').trim().toLowerCase();
+      if (!email) { await api('/rest/v1/cat_equipo?asesor_id=eq.' + asesor_id, { method: 'DELETE' }); return; }
+      await api('/rest/v1/cat_equipo?on_conflict=asesor_id', { method: 'POST', headers: { ...J, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ negocio_id: n.id, asesor_id, email }) });
+    },
+    async comisiones() { const n = await sb.miNegocio(); return n ? api('/rest/v1/cat_comisiones?select=asesor_id,pct&negocio_id=eq.' + n.id) : []; },
+    async guardarComision(asesor_id, pct) {
+      const n = await sb.miNegocio();
+      await api('/rest/v1/cat_comisiones?on_conflict=asesor_id', { method: 'POST', headers: { ...J, Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ negocio_id: n.id, asesor_id, pct: Number(pct) || 0 }) });
+    },
+    async resumen(desde, hasta) { return api('/rest/v1/rpc/cat_resumen', { method: 'POST', headers: J, body: JSON.stringify({ p_desde: desde, p_hasta: hasta }) }); },
     enlace(slug) { return 'index.html?n=' + slug; },
   };
 
