@@ -15,8 +15,8 @@
 --line:light-dark(#e3e4e8,#2a2c31);--panel:light-dark(#f4f4f6,#1d1e22);--red:#d7192a;--red-ink:light-dark(#b8101f,#ff4b58);--ok:light-dark(#137a3a,#4ade80);--warn:light-dark(#9a5b00,#fbbf24);--wa:#1fa855}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
-h1,h2,h3{font-family:Archivo,"Arial Narrow",system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--fb,Inter),system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+h1,h2,h3{font-family:var(--fh,Archivo),"Arial Narrow",system-ui,sans-serif;font-stretch:112%;font-weight:800;letter-spacing:-.01em;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 img{display:block;max-width:100%}
@@ -42,7 +42,7 @@ img{display:block;max-width:100%}
 .lcard p{margin:0;color:var(--soft);font-size:15px}
 .demo-note{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--soft)}
 .demo-note b{color:var(--ink)}
-.logo{width:42px;height:42px;border-radius:11px;background:var(--red);color:#fff;display:grid;place-items:center;font-family:Archivo,sans-serif;font-weight:900;font-size:19px}
+.logo{width:42px;height:42px;border-radius:11px;background:var(--red);color:#fff;display:grid;place-items:center;font-family:var(--fh,Archivo),sans-serif;font-weight:900;font-size:19px}
 
 /* formularios */
 .f{display:grid;gap:6px;align-content:start}
@@ -60,7 +60,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none;box
 /* app */
 header.top{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:12px;height:62px}
-.brand{display:flex;align-items:center;gap:10px;font-family:Archivo,sans-serif;font-stretch:112%;font-weight:800;min-width:0;flex:1}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--fh,Archivo),sans-serif;font-stretch:112%;font-weight:800;min-width:0;flex:1}
 .brand span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .brand .logo{width:34px;height:34px;border-radius:9px;font-size:15px;flex:none}
 main{padding-block:22px 90px}
@@ -69,7 +69,7 @@ main{padding-block:22px 90px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.stat b{display:block;font-family:Archivo,sans-serif;font-size:28px;font-stretch:112%;line-height:1}
+.stat b{display:block;font-family:var(--fh,Archivo),sans-serif;font-size:28px;font-stretch:112%;line-height:1}
 .stat span{font-size:13px;color:var(--soft)}
 .bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
 .bar .search{flex:1 1 220px}
@@ -110,7 +110,8 @@ dialog::backdrop{background:#000a}
 .dfoot{position:sticky;bottom:0;background:var(--card);display:flex;gap:10px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line);padding-bottom:max(12px,env(safe-area-inset-bottom,0px))}
 @media(max-width:640px){dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:14px}
-legend{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;padding:0;margin-bottom:2px}
+legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;padding:0;margin-bottom:2px}
+.mc{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mc button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--line)}.mc button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.mc input[type=color]{width:40px;height:34px;min-height:0;padding:0;border:0;background:none}.ft{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.ft button{all:unset;cursor:pointer;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel)}.ft button b{display:block;font-size:15px}.ft button small{color:var(--soft)}.ft button[aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
 .sw{display:flex;gap:18px;flex-wrap:wrap}
 .sw label{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
 .sw input{width:20px;height:20px;min-height:0;accent-color:var(--red)}
@@ -200,6 +201,12 @@ legend{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;padding:0;m
           <h2>Vehículo destacado</h2>
           <div class="f"><label for="pDest">El que aparece en grande al inicio</label><select id="pDest"></select></div>
         </div>
+        <div class="card">
+          <h2>Apariencia</h2>
+          <div class="f"><label>Color de tu marca</label><div class="mc" id="mc"></div></div>
+          <div class="f"><label>Tipografía</label><div class="ft" id="ft"></div></div>
+          <p class="hint" style="margin:6px 0 0">Se ve al instante. Pulsa «Guardar cambios» para aplicarlo a tu catálogo.</p>
+        </div>
         <div class="err" id="pErr" role="alert"></div>
         <button class="btn pri" id="pGuardar" type="submit">Guardar cambios</button>
       </form>
@@ -278,7 +285,7 @@ legend{font-family:Archivo,sans-serif;font-weight:800;font-size:15px;padding:0;m
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js"></script>
+<script src="store.js?v=2"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -336,7 +343,7 @@ $('salir').onclick = async () => { await Store.salir(); N = null; $('lPass').val
 
 /* ───── datos ───── */
 const titulo = v => [v.marca, v.modelo].filter(Boolean).join(' ') || 'Vehículo';
-async function recargar() { VEH = await Store.vehiculos(); N = await Store.miNegocio(); }
+async function recargar() { VEH = await Store.vehiculos(); N = await Store.miNegocio(); if (N) Store.util.aplicarMarca(N); }
 
 async function iniciar() {
   try { await recargar(); } catch (e) { toast('No pude cargar tus datos: ' + e.message, true); pintarLogin(); return; }
@@ -490,11 +497,23 @@ $('fVeh').onsubmit = async e => {
 };
 
 /* ───── perfil ───── */
+let AP = { c: '', f: 'moderna' };
+const pintaAp = () => { Store.util.aplicarMarca({ color_marca: AP.c, fuente: AP.f }); $('mc').querySelectorAll('button[data-c]').forEach(b => b.setAttribute('aria-pressed', String(!!AP.c && b.dataset.c === AP.c.toLowerCase()))); $('ft').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === AP.f))); };
+function armarAp() {
+  $('mc').innerHTML = Store.util.MARCAS.map(m => `<button type="button" data-c="${m[0]}" title="${m[1]}" style="background:${m[0]}" aria-pressed="false"></button>`).join('') + `<input type="color" id="mcOtro" title="Otro color" value="${AP.c || '#d7192a'}"><button type="button" class="btn" id="mcQuitar" style="width:auto;height:auto;border-radius:10px">Predeterminado</button>`;
+  $('ft').innerHTML = Object.entries(Store.util.FUENTES).map(([k, f]) => `<button type="button" data-f="${k}" aria-pressed="false"><b>${f.n}</b><small>${f.d}</small></button>`).join('');
+  $('mc').querySelectorAll('button[data-c]').forEach(b => b.onclick = () => { AP.c = b.dataset.c; $('mcOtro').value = b.dataset.c; pintaAp(); });
+  $('mcOtro').oninput = e => { AP.c = e.target.value; pintaAp(); };
+  $('mcQuitar').onclick = () => { AP.c = ''; pintaAp(); };
+  $('ft').querySelectorAll('button').forEach(b => b.onclick = () => { AP.f = b.dataset.f; pintaAp(); });
+  pintaAp();
+}
 function pintarPerfil() {
   const n = N || {};
   const set = { pNombre: 'nombre', pCargo: 'cargo', pCiudad: 'ciudad', pHorario: 'horario', pTel: 'telefono', pWa: 'whatsapp', pMail: 'correo', pIg: 'instagram', pDir: 'direccion' };
   for (const [el, k] of Object.entries(set)) $(el).value = n[k] || '';
   pintarAv(n.foto_url, n.nombre);
+  AP = { c: n.color_marca || '', f: n.fuente || 'moderna' }; armarAp();
   $('pDest').innerHTML = '<option value="">Automático (el primero con fotos)</option>' + VEH.filter(v => !v.oculto && (v.fotos || []).length).map(v => `<option value="${esc(v.ref)}">${esc(titulo(v))} · ${esc(v.ref)}</option>`).join('');
   $('pDest').value = n.destacado || ''; if ($('pDest').value !== (n.destacado || '')) $('pDest').value = '';
   if (N) { const href = new URL(Store.enlace(N.slug), location.href).href; $('lnk').textContent = href; $('lnkOpen').href = href; $('lnkCopy').onclick = () => navigator.clipboard.writeText(href).then(() => toast('Enlace copiado'), () => toast('Copia el enlace manualmente', true)); }
@@ -516,7 +535,7 @@ $('fPerfil').onsubmit = async e => {
   if (!/^\d{10,15}$/.test(wa)) return er.textContent = 'El WhatsApp debe tener entre 10 y 15 números, con el 57 adelante (ej. 573100000000).';
   const mail = $('pMail').value.trim(); if (mail && !/^\S+@\S+\.\S+$/.test(mail)) return er.textContent = 'Revisa el correo.';
   const d = { nombre, cargo: $('pCargo').value.trim(), ciudad: $('pCiudad').value.trim(), horario: $('pHorario').value.trim(), telefono: tel, whatsapp: wa, correo: mail,
-    instagram: $('pIg').value.trim().replace(/^@/, ''), direccion: $('pDir').value.trim(), destacado: $('pDest').value, ...(fotoPerfil ? { foto_url: fotoPerfil } : {}) };
+    instagram: $('pIg').value.trim().replace(/^@/, ''), direccion: $('pDir').value.trim(), destacado: $('pDest').value, color_marca: AP.c, fuente: AP.f, ...(fotoPerfil ? { foto_url: fotoPerfil } : {}) };
   try {
     await ocupado($('pGuardar'), async () => { $('pGuardar').textContent = 'Guardando…'; N = await Store.guardarNegocio(d); });
     fotoPerfil = null; await recargar(); pintarTodo(); toast('Datos guardados'); if (!VEH.length) setTimeout(() => ir('vehiculos'), 700);

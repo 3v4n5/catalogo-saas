@@ -29,7 +29,7 @@
   const KD = 'catalogo-demo-v1';
   const semilla = () => ({
     sesion: false,
-    negocio: { id: 'n1', slug: C.slug || 'demo', nombre: 'AutoMax Cali', cargo: 'Asesora comercial · Usados certificados', ciudad: 'Cali', telefono: '300 000 0000', whatsapp: '573000000000', correo: '', instagram: '', horario: 'Lun a sáb · 8 am a 6 pm', direccion: '', foto_url: '', destacado: 'ABC123', ejemplo: true },
+    negocio: { id: 'n1', slug: C.slug || 'demo', nombre: 'AutoMax Cali', cargo: 'Asesora comercial · Usados certificados', ciudad: 'Cali', telefono: '300 000 0000', whatsapp: '573000000000', correo: '', instagram: '', horario: 'Lun a sáb · 8 am a 6 pm', direccion: '', foto_url: '', destacado: 'ABC123', color_marca: '', fuente: 'moderna', ejemplo: true },
     vehiculos: [
       { id: 'v1', ref: 'ABC123', marca: 'Kia', modelo: 'Sportage Zenith', tipo: 'SUV', color: 'Gris', anio: 2023, km: 24000, precio: 118000000, transmision: 'Automática', combustible: 'Gasolina', motor: '2.0', traccion: '4x2', vendido: false, oculto: false, orden: 0, fotos: [] },
       { id: 'v2', ref: 'DEF456', marca: 'Mazda', modelo: 'Mazda 3 Touring', tipo: 'Sedán', color: 'Rojo', anio: 2022, km: 38000, precio: 86500000, transmision: 'Automática', combustible: 'Gasolina', motor: '2.0', traccion: '4x2', vendido: false, oculto: false, orden: 1, fotos: [] },
@@ -170,5 +170,39 @@
   };
 
   window.Store = SB ? sb : demo;
-  window.Store.util = { slugify, num, LIM, hoy };
+
+  const MARCAS = [['#d7192a','Rojo'],['#1d4ed8','Azul'],['#0e7c6b','Verde azulado'],['#7c3aed','Violeta'],['#db2777','Rosa'],['#ea580c','Naranja'],['#a16207','Dorado'],['#3f3f46','Grafito']];
+  const FUENTES = {
+    moderna: { n: 'Moderna', d: 'La actual: fuerte y limpia' },
+    elegante: { n: 'Elegante', d: 'Títulos con serif', h: 'Playfair Display', b: 'Inter', g: 'Playfair+Display:wght@600;800&family=Inter:wght@400;500;600;700' },
+    deportiva: { n: 'Deportiva', d: 'Compacta y potente', h: 'Oswald', b: 'Inter', g: 'Oswald:wght@500;700&family=Inter:wght@400;500;600;700' },
+    clasica: { n: 'Clásica', d: 'Serif tradicional', h: 'Merriweather', b: 'Merriweather', g: 'Merriweather:wght@400;700;900' }
+  };
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const hex = a => '#' + a.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+  const lum = a => { const f = a.map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+  const contr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const mezcla = (a, b, p) => a.map((v, i) => v + (b[i] - v) * p);
+  function coloresMarca(h) {
+    const base = rgb(h), blanco = [255, 255, 255], negro = [0, 0, 0], osc = [15, 16, 18];
+    let l = base; for (let p = 0; contr(l, blanco) < 4.5 && p < 1; p += 0.04) l = mezcla(base, negro, p);
+    let d = base; for (let p = 0; contr(d, osc) < 5 && p < 1; p += 0.04) d = mezcla(base, blanco, p);
+    return { l: hex(l), d: hex(d) };
+  }
+  function aplicarMarca(n) {
+    n = n || {};
+    let st = document.getElementById('marca-css');
+    if (!st) { st = document.createElement('style'); st.id = 'marca-css'; document.head.appendChild(st); }
+    let css = '';
+    if (/^#[0-9a-f]{6}$/i.test(n.color_marca || '')) { const c = coloresMarca(n.color_marca); css += ':root{--red:' + c.l + ';--red-ink:light-dark(' + c.l + ',' + c.d + ')}'; }
+    const f = FUENTES[n.fuente];
+    if (f && f.g) {
+      let lk = document.getElementById('marca-font');
+      if (!lk) { lk = document.createElement('link'); lk.id = 'marca-font'; lk.rel = 'stylesheet'; document.head.appendChild(lk); }
+      lk.href = 'https://fonts.googleapis.com/css2?family=' + f.g + '&display=swap';
+      css += ":root{--fh:'" + f.h + "';--fb:'" + f.b + "'}";
+    }
+    st.textContent = css;
+  }
+  window.Store.util = { slugify, num, LIM, hoy, aplicarMarca, MARCAS, FUENTES };
 })();
