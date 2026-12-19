@@ -111,6 +111,7 @@ dialog::backdrop{background:#000a}
 @media(max-width:640px){dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}}
 fieldset{border:0;padding:0;margin:0;display:grid;gap:14px}
 legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;padding:0;margin-bottom:2px}
+.vig{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0 0;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:14px}.vig.pronto{border-color:var(--warn);color:var(--warn)}.vig.gracia,.vig.pausa{border-color:var(--red);color:var(--red-ink)}.vig .btn{background:var(--wa);border-color:var(--wa);color:#fff}
 .mc{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.mc button{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--line)}.mc button[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}.mc input[type=color]{width:40px;height:34px;min-height:0;padding:0;border:0;background:none}.ft{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.ft button{all:unset;cursor:pointer;box-sizing:border-box;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--panel)}.ft button b{display:block;font-size:15px}.ft button small{color:var(--soft)}.ft button[aria-pressed=true]{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
 .sw{display:flex;gap:18px;flex-wrap:wrap}
 .sw label{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500;color:var(--ink);cursor:pointer}
@@ -158,6 +159,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
   </div></header>
 
   <main class="wrap">
+    <div id="vig" class="vig" hidden></div>
     <div class="tabs" role="tablist">
       <button role="tab" id="tabV" aria-selected="true" aria-controls="pV">Vehículos</button>
       <button role="tab" id="tabP" aria-selected="false" aria-controls="pP">Mi perfil</button>
@@ -285,7 +287,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=2"></script>
+<script src="store.js?v=3"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -343,7 +345,14 @@ $('salir').onclick = async () => { await Store.salir(); N = null; $('lPass').val
 
 /* ───── datos ───── */
 const titulo = v => [v.marca, v.modelo].filter(Boolean).join(' ') || 'Vehículo';
-async function recargar() { VEH = await Store.vehiculos(); N = await Store.miNegocio(); if (N) Store.util.aplicarMarca(N); }
+function pintarVig(n) {
+  const el = $('vig'), v = Store.util.vigencia(n, 'catálogo de vehículos');
+  if (!v || v.estado === 'ok') { el.hidden = true; return; }
+  el.className = 'vig ' + v.estado;
+  el.innerHTML = '<span>' + esc(v.texto) + '</span>' + (v.estado === 'prueba' ? '' : '<a class="btn sm" target="_blank" rel="noopener" href="' + v.wa + '">Renovar por WhatsApp</a>');
+  el.hidden = false;
+}
+async function recargar() { VEH = await Store.vehiculos(); N = await Store.miNegocio(); if (N) { Store.util.aplicarMarca(N); pintarVig(N); } }
 
 async function iniciar() {
   try { await recargar(); } catch (e) { toast('No pude cargar tus datos: ' + e.message, true); pintarLogin(); return; }

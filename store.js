@@ -26,10 +26,10 @@
   const ext = b => b.type === 'image/webp' ? 'webp' : 'jpg';
 
   /* ─────────── MODO DEMO ─────────── */
-  const KD = 'catalogo-demo-v1';
+  const KD = 'catalogo-demo-v2';
   const semilla = () => ({
     sesion: false,
-    negocio: { id: 'n1', slug: C.slug || 'demo', nombre: 'AutoMax Cali', cargo: 'Asesora comercial · Usados certificados', ciudad: 'Cali', telefono: '300 000 0000', whatsapp: '573000000000', correo: '', instagram: '', horario: 'Lun a sáb · 8 am a 6 pm', direccion: '', foto_url: '', destacado: 'ABC123', color_marca: '', fuente: 'moderna', ejemplo: true },
+    negocio: { id: 'n1', slug: C.slug || 'demo', nombre: 'AutoMax Cali', cargo: 'Asesora comercial · Usados certificados', ciudad: 'Cali', telefono: '300 000 0000', whatsapp: '573000000000', correo: '', instagram: '', horario: 'Lun a sáb · 8 am a 6 pm', direccion: '', foto_url: '', destacado: 'ABC123', color_marca: '', fuente: 'moderna', plan: 'prueba', activo_hasta: new Date(Date.now() + 12 * 864e5).toISOString(), ejemplo: true },
     vehiculos: [
       { id: 'v1', ref: 'ABC123', marca: 'Kia', modelo: 'Sportage Zenith', tipo: 'SUV', color: 'Gris', anio: 2023, km: 24000, precio: 118000000, transmision: 'Automática', combustible: 'Gasolina', motor: '2.0', traccion: '4x2', vendido: false, oculto: false, orden: 0, fotos: [] },
       { id: 'v2', ref: 'DEF456', marca: 'Mazda', modelo: 'Mazda 3 Touring', tipo: 'Sedán', color: 'Rojo', anio: 2022, km: 38000, precio: 86500000, transmision: 'Automática', combustible: 'Gasolina', motor: '2.0', traccion: '4x2', vendido: false, oculto: false, orden: 1, fotos: [] },
@@ -204,5 +204,18 @@
     }
     st.textContent = css;
   }
-  window.Store.util = { slugify, num, LIM, hoy, aplicarMarca, MARCAS, FUENTES };
+  
+  function vigencia(n, producto) {
+    if (!n || !n.activo_hasta) return null;
+    const dias = Math.ceil((new Date(n.activo_hasta) - Date.now()) / 864e5), prueba = n.plan !== 'activo';
+    let estado, texto;
+    if (n.plan === 'pausado' || dias <= -3) { estado = 'pausa'; texto = 'Tu página está en pausa por vencimiento. Tus datos están guardados y todo se reactiva apenas renueves.'; }
+    else if (dias <= 0) { estado = 'gracia'; texto = 'Tu plan venció. Tu página se pausa en ' + (3 + dias) + (3 + dias === 1 ? ' día' : ' días') + ' si no renuevas.'; }
+    else if (dias <= 7) { estado = 'pronto'; texto = (prueba ? 'Tu prueba gratis termina' : 'Tu plan vence') + ' en ' + dias + (dias === 1 ? ' día.' : ' días.'); }
+    else if (prueba) { estado = 'prueba'; texto = 'Prueba gratis: te quedan ' + dias + ' días.'; }
+    else return { estado: 'ok', dias };
+    const wa = 'https://wa.me/' + ((C && C.contactoWa) || '573127921501') + '?text=' + encodeURIComponent('Hola, quiero renovar mi ' + producto + ' (' + (n.nombre || '') + ')');
+    return { estado, dias, texto, wa };
+  }
+  window.Store.util = { slugify, num, LIM, hoy, aplicarMarca, vigencia, MARCAS, FUENTES };
 })();
