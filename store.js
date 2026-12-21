@@ -3,7 +3,9 @@
    · supabase  → PostgREST + Auth + Storage por fetch (sin librerías)            */
 (() => {
   const C = window.CFG || {};
-  const SB = !!(C.supabaseUrl && C.supabaseKey);
+  /* ?demo=1 → demostración en el navegador (sin cuenta), aunque haya Supabase configurado */
+  const FD = new URLSearchParams(location.search).has('demo');
+  const SB = !!(C.supabaseUrl && C.supabaseKey) && !FD;
   const base = (C.supabaseUrl || '').replace(/\/$/, '');
   const hoy = () => new Date().toISOString();
   const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2));
@@ -128,7 +130,7 @@
     async comisiones() { const c = leerD().comisiones; return Object.keys(c).map(k => ({ asesor_id: k, pct: c[k] })); },
     async guardarComision(asesor_id, pct) { const d = leerD(); d.comisiones[asesor_id] = Number(pct) || 0; guardarD(d); },
     async resumen(desde, hasta) { const d = leerD(), r = await demo.rol(); return calcResumen(d, desde, hasta, r.rol === 'staff' ? r.asesor_id : null); },
-    enlace(slug) { return 'index.html' + (slug && slug !== 'demo' ? '?n=' + slug : ''); },
+    enlace() { return 'index.html?demo=1'; },
     reiniciar() { localStorage.removeItem(KD); },
   };
 
