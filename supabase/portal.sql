@@ -9,7 +9,9 @@
 
 create or replace function public.saas_mis_servicios() returns jsonb
 language sql stable security definer set search_path = public as $$
-  with u as (select auth.uid() as id, (select lower(email) from auth.users where id = auth.uid()) as email),
+  with u as (select auth.uid() as id, (select lower(email) from auth.users where id = auth.uid()) as email,
+                    (select nullif(btrim(raw_user_meta_data->>'nombre'), '') from auth.users where id = auth.uid()) as persona,
+                    (select nullif(btrim(raw_user_meta_data->>'telefono'), '') from auth.users where id = auth.uid()) as telefono),
   s as (
     select 'catalogo' as producto, 'dueno' as rol, n.nombre, n.slug, n.plan, n.nivel, cat_nivel_de(n.id) as efectivo, n.activo_hasta, n.publicado,
            (select v.fotos->0->>'t' from vehiculos v where v.negocio_id = n.id and not v.oculto and not v.vendido and jsonb_array_length(v.fotos) > 0 order by (v.ref = n.destacado) desc, v.orden limit 1) as imagen
@@ -30,6 +32,8 @@ language sql stable security definer set search_path = public as $$
   )
   select jsonb_build_object(
     'email', (select email from u),
+    'nombre', (select persona from u),
+    'telefono', (select telefono from u),
     'admin', saas_es_admin(),
     'servicios', coalesce((select jsonb_agg(jsonb_build_object(
         'producto', producto, 'rol', rol, 'nombre', nombre, 'slug', slug, 'plan', plan,
@@ -52,19 +56,19 @@ language plpgsql stable security definer set search_path = public as $$
 begin
   if not saas_es_admin() then raise exception 'Solo para administradores de Devans.'; end if;
   return coalesce((select jsonb_agg(x order by x->>'creado' desc) from (
-    select jsonb_build_object('producto', 'catalogo', 'nombre', n.nombre, 'slug', n.slug, 'email', a.email,
+    select jsonb_build_object('producto', 'catalogo', 'nombre', n.nombre, 'slug', n.slug, 'email', a.email, 'dueno', nullif(btrim(a.raw_user_meta_data->>'nombre'), ''),
            'plan', n.plan, 'nivel', n.nivel, 'activo_hasta', n.activo_hasta, 'creado', n.creado,
            'demo', exists (select 1 from saas_admins s where s.user_id = n.user_id),
            'cantidad', (select count(*) from vehiculos v where v.negocio_id = n.id)) x
       from negocios n left join auth.users a on a.id = n.user_id
     union all
-    select jsonb_build_object('producto', 'agenda', 'nombre', n.nombre, 'slug', n.slug, 'email', a.email,
+    select jsonb_build_object('producto', 'agenda', 'nombre', n.nombre, 'slug', n.slug, 'email', a.email, 'dueno', nullif(btrim(a.raw_user_meta_data->>'nombre'), ''),
            'plan', n.plan, 'nivel', n.nivel, 'activo_hasta', n.activo_hasta, 'creado', n.creado,
            'demo', exists (select 1 from saas_admins s where s.user_id = n.user_id),
            'cantidad', (select count(*) from ag_citas c where c.negocio_id = n.id and c.inicio > now() - interval '30 days'))
       from ag_negocios n left join auth.users a on a.id = n.user_id
     union all
-    select jsonb_build_object('producto', 'menu', 'nombre', n.nombre, 'slug', n.slug, 'email', a.email,
+    select jsonb_build_object('producto', 'menu', 'nombre', n.nombre, 'slug', n.slug, 'email', a.email, 'dueno', nullif(btrim(a.raw_user_meta_data->>'nombre'), ''),
            'plan', n.plan, 'nivel', n.nivel, 'activo_hasta', n.activo_hasta, 'creado', n.creado,
            'demo', exists (select 1 from saas_admins s where s.user_id = n.user_id),
            'cantidad', (select count(*) from mn_platos p where p.negocio_id = n.id))
