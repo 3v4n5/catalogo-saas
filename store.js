@@ -225,8 +225,8 @@
       const r = await fetch(base + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass }) });
       if (!r.ok) await falla(r); guardarSes(await r.json()); reset(); return { email };
     },
-    async registrar(email, pass, nombre) {
-      const r = await fetch(base + '/auth/v1/signup?redirect_to=' + encodeURIComponent(volver()), { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass }) });
+    async registrar(email, pass, nombre, persona) {
+      const r = await fetch(base + '/auth/v1/signup?redirect_to=' + encodeURIComponent(volver()), { method: 'POST', headers: { apikey: C.supabaseKey, ...J }, body: JSON.stringify({ email, password: pass, data: { nombre: persona || '', negocio: nombre || '' } }) });
       if (!r.ok) await falla(r); const j = await r.json();
       if (!j.access_token) throw new Error('Cuenta creada. Confirma tu correo y luego inicia sesión.');
       guardarSes(j); reset();

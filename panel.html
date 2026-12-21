@@ -151,6 +151,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
     <div class="logo" aria-hidden="true">C</div>
     <div><h1 id="lTitulo">Entra a tu panel</h1><p id="lSub">Administra tus vehículos, fotos y datos de contacto.</p></div>
     <div class="demo-note" id="demoNote" hidden><b>Modo demo.</b> Los datos se guardan solo en este navegador, sin servidor. Puedes entrar con cualquier correo.</div>
+    <div class="f" id="fPersona" hidden><label for="lPersona">Tu nombre <i>*</i></label><input id="lPersona" autocomplete="name" placeholder="Ej. Laura Gómez"></div>
     <div class="f" id="fNombre" hidden><label for="lNom">Nombre de tu negocio <i>*</i></label><input id="lNom" autocomplete="organization" placeholder="Ej. AutoMax Cali"></div>
     <div class="f"><label for="lMail">Correo</label><input id="lMail" type="email" autocomplete="username" inputmode="email" placeholder="tucorreo@ejemplo.com"></div>
     <div class="f"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password" placeholder="••••••••"></div>
@@ -330,7 +331,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=9"></script>
+<script src="store.js?v=10"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -365,7 +366,7 @@ const pintarLogin = () => {
   $('login').hidden = false; $('app').hidden = true;
   $('demoNote').hidden = !DEMO;
   $('lAlt').hidden = !puedeRegistrar() || DEMO;
-  $('fNombre').hidden = !modoRegistro;
+  $('fNombre').hidden = !modoRegistro; $('fPersona').hidden = !modoRegistro;
   $('lAlt').hidden = !puedeRegistrar() || DEMO || modoEq;
   $('lEq').hidden = DEMO; $('lEq').textContent = modoEq ? 'Ya tengo cuenta' : 'Soy asesor: crear mi cuenta'; $('lRec').hidden = DEMO || modoEq;
   $('lSub').textContent = modoEq ? 'Usa el mismo correo que te dio el dueño del catálogo.' : 'Administra tus vehículos, fotos y datos de contacto.';
@@ -386,10 +387,11 @@ $('fLogin').onsubmit = async e => {
   if (!DEMO) {
     if (!/^\S+@\S+\.\S+$/.test(mail)) return $('lErr').textContent = 'Escribe un correo válido.';
     if (pass.length < 8) return $('lErr').textContent = 'La contraseña debe tener al menos 8 caracteres.';
+    if (modoRegistro && !$('lPersona').value.trim()) return $('lErr').textContent = 'Escribe tu nombre.';
     if (modoRegistro && !$('lNom').value.trim()) return $('lErr').textContent = 'Escribe el nombre de tu negocio.';
   }
   try {
-    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoEq ? await Store.registrarEquipo(mail, pass) : modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim()) : await Store.entrar(mail, pass); });
+    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoEq ? await Store.registrarEquipo(mail, pass) : modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim(), $('lPersona').value.trim()) : await Store.entrar(mail, pass); });
     await iniciar();
   } catch (er) { $('lErr').textContent = er.message; }
 };
