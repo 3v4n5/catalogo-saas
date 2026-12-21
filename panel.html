@@ -330,7 +330,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="config.js"></script>
-<script src="store.js?v=7"></script>
+<script src="store.js?v=8"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -641,6 +641,24 @@ const enPrueba = () => ROL.plan === 'prueba';
 const bdg = nom => enPrueba() && NV[ROL.nivel_base || 'esencial'] < NV[nom.toLowerCase()] ? ' <span class="plan sm">Plan ' + nom + '</span>' : '';
 const lnkPlan = nom => '<a href="https://wa.me/573127921501?text=' + encodeURIComponent('Hola, quiero pasar mi catálogo al plan ' + nom) + '" target="_blank" rel="noopener">Pedir el plan ' + nom + '</a>';
 
+/* ── pago del plan con Wompi ── */
+const PRECIO = { esencial: [49000, 490000], negocio: [89000, 890000], pro: [149000, 1490000] };
+const NOMP = { esencial: 'Esencial', negocio: 'Negocio', pro: 'Pro' };
+const cop = n => '$' + n.toLocaleString('es-CO');
+function cajaPago(b) {
+  return '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)"><h3 style="margin:0 0 8px;font-size:16px">Pagar tu plan</h3>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap"><select id="pgN" style="flex:1;min-width:140px">' + ['esencial', 'negocio', 'pro'].map(k => '<option value="' + k + '"' + (k === b ? ' selected' : '') + '>Plan ' + NOMP[k] + '</option>').join('') + '</select>'
+    + '<select id="pgP" style="flex:1;min-width:140px"><option value="m">Mensual</option><option value="a">Anual</option></select></div>'
+    + '<p id="pgT" style="margin:10px 0;font-weight:700;font-size:18px"></p><button class="btn pri" id="pgGo" type="button">Pagar con Wompi</button>'
+    + '<p style="margin:8px 0 0;font-size:13px;color:var(--soft,inherit);opacity:.8">Tarjeta, PSE, Nequi o Bancolombia, en la página segura de Wompi. Cuando el pago se aprueba, tu plan se activa solo.</p></div>';
+}
+function enlazarPago(slug, err) {
+  const t = () => { const n = $('pgN').value, a = $('pgP').value === 'a'; $('pgT').textContent = cop(PRECIO[n][a ? 1 : 0]) + (a ? ' por 12 meses (pagas 10)' : ' al mes'); };
+  $('pgN').onchange = $('pgP').onchange = t; t();
+  $('pgGo').onclick = async () => { const b = $('pgGo'); b.disabled = true; b.textContent = 'Abriendo el pago seguro…'; try { await Store.pagar(slug, $('pgN').value, $('pgP').value); } catch (e) { err(e.message); b.disabled = false; b.textContent = 'Pagar con Wompi'; } };
+}
+const VOLVIO_PAGO = new URLSearchParams(location.search).has('pago');
+if (VOLVIO_PAGO) history.replaceState(null, '', location.pathname + location.hash);
 function tablaPlanes() {
   const F = [['Vehículos', '50', '300', 'Sin límite'], ['Asesores en tu catálogo', '3', '5', '15'], ['Cuenta propia para cada asesor', '—', '✓', '✓'], ['Ventas del negocio y por asesor', '—', '✓', '✓'],
     ['Cada asesor ve sus propias ventas', '—', '✓', '✓'], ['Comisión por asesor y exportar a Excel', '—', '—', '✓']];
@@ -653,7 +671,9 @@ function pintarPlan() {
   const inc = { esencial: 'Catálogo con tu marca, hasta 50 vehículos y hasta 3 asesores.', negocio: 'Hasta 300 vehículos, hasta 5 asesores con cuenta propia y ventas por asesor.', pro: 'Vehículos sin límite, hasta 15 asesores, comisiones y exportar a Excel.' };
   $('planBox').innerHTML = '<div class="card" style="margin-bottom:14px"><h2>Tu plan <span class="plan">' + NOMV[b] + '</span></h2><p style="margin:0;color:var(--soft)">' + esc(inc[b]) + (enPrueba() ? ' Durante la prueba gratis tienes todas las funciones (como Pro).' : '') + '</p>'
     + '<p class="hint" style="margin:8px 0 0">Vehículos: ' + VEH.length + (LIMV[b] === Infinity ? '' : ' de ' + LIMV[b]) + ' · Asesores: ' + ASES.length + ' de ' + LIMA[b] + '</p>'
-    + (enPrueba() ? tablaPlanes() : '') + (b !== 'pro' ? '<div style="margin-top:12px"><a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/573127921501?text=' + encodeURIComponent('Hola, quiero pasar mi catálogo al plan ' + (b === 'esencial' ? 'Negocio' : 'Pro')) + '">Pedir el plan ' + (b === 'esencial' ? 'Negocio' : 'Pro') + '</a></div>' : '') + '</div>';
+    + (enPrueba() ? tablaPlanes() : '') + cajaPago(b) + '</div>';
+  enlazarPago(N.slug, m => toast(m, true));
+  if (VOLVIO_PAGO && !pintarPlan.av) { pintarPlan.av = 1; toast('Gracias. Estamos confirmando tu pago con Wompi: tu plan se actualiza en unos segundos.'); setTimeout(() => location.reload(), 8000); }
 }
 function pintarDemoBar() {
   const d = $('planBar'); if (!DEMO) { d.hidden = true; return; }

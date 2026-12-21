@@ -110,6 +110,7 @@
       return { rol: 'dueno', negocio_id: d.negocio.id, nivel: nv, nivel_base: nv, plan: 'demo', activo_hasta: null };
     },
     async cambiarNivelDemo(n) { const d = leerD(); d.nivel = n; guardarD(d); },
+    async pagar() { throw new Error('En la demostración no se cobra. En tu panel real este botón abre el pago seguro de Wompi.'); },
     async asesores() { return leerD().asesores.slice().sort((a, b) => a.orden - b.orden); },
     async guardarAsesor(a) {
       const d = leerD(), x = { ...a };
@@ -293,6 +294,14 @@ async registrarEquipo(email, pass) {
       if (!r.ok) await falla(r);
     },
     /* plan, asesores, cuentas y ventas */
+    /* Pago con Wompi: la función de Supabase pone el precio y firma; aquí solo se abre el checkout */
+    async pagar(slug, nivel, periodo) {
+      const r = await fetch(base + '/functions/v1/wompi-firma', { method: 'POST', headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ producto: 'catalogo', slug, nivel, periodo }) });
+      let j = {}; try { j = await r.json(); } catch {}
+      if (!r.ok || !j.signature) throw new Error(j.error || 'No se pudo iniciar el pago. Inténtalo de nuevo.');
+      const q = [['public-key', j.publicKey], ['currency', j.currency], ['amount-in-cents', String(j.amountInCents)], ['reference', j.reference], ['signature:integrity', j.signature], ['redirect-url', volver() + '?pago=1']];
+      location.href = 'https://checkout.wompi.co/p/?' + q.map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+    },
     async rol() { if (miRol) return miRol; miRol = await api('/rest/v1/rpc/cat_mi_rol', { method: 'POST', headers: J, body: '{}' }); return miRol; },
     async asesores() { const n = await sb.miNegocio(); return n ? api('/rest/v1/cat_asesores?select=*&order=orden.asc&negocio_id=eq.' + n.id) : []; },
     async guardarAsesor(a) {
