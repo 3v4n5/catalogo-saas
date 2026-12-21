@@ -6,6 +6,9 @@
 --  · Se puede repetir sin problema: no duplica nada.
 -- ============================================================================
 
+-- la agenda guarda foto por servicio (la página de reservas ya la muestra)
+alter table public.ag_servicios add column if not exists foto text default '';
+
 create table if not exists public.saas_admins (
   user_id uuid primary key references auth.users(id) on delete cascade,
   creado timestamptz not null default now()
@@ -160,6 +163,19 @@ begin
     end if;
   end loop;
 end $$;
+
+-- Fotos del demo de la agenda (barberos y servicios), se pueden volver a aplicar sin problema
+update ag_profesionales p set foto = v.foto from (values
+  ('Juan Pablo', 'https://images.unsplash.com/photo-1595152772835-219674b2a8a6?auto=format&fit=crop&crop=faces&w=480&h=480&q=80'),
+  ('Sebastián', 'https://images.unsplash.com/photo-1607990281513-2c110a25bd8c?auto=format&fit=crop&crop=faces&w=480&h=480&q=80'),
+  ('Valentina', 'https://images.unsplash.com/photo-1677331402102-60c7e54d58c2?auto=format&fit=crop&crop=faces&w=480&h=480&q=80')) v(nombre, foto)
+where p.nombre = v.nombre and p.negocio_id in (select id from ag_negocios where user_id in (select user_id from saas_admins));
+update ag_servicios s set foto = v.foto from (values
+  ('Corte clásico', 'https://images.unsplash.com/photo-1735150949646-f998a2061b82?auto=format&fit=crop&w=480&h=480&q=80'),
+  ('Corte + barba', 'https://images.unsplash.com/photo-1673265871836-71ccdd4eabbe?auto=format&fit=crop&w=480&h=480&q=80'),
+  ('Arreglo de barba', 'https://images.unsplash.com/photo-1559453252-1634e4c59f20?auto=format&fit=crop&w=480&h=480&q=80'),
+  ('Corte infantil', 'https://images.unsplash.com/photo-1758851604809-55716adef5e8?auto=format&fit=crop&w=480&h=480&q=80')) v(nombre, foto)
+where s.nombre = v.nombre and s.negocio_id in (select id from ag_negocios where user_id in (select user_id from saas_admins));
 
 select 'catalogo' app, slug, nivel, plan, activo_hasta from negocios where user_id in (select user_id from saas_admins)
 union all select 'agenda', slug, nivel, plan, activo_hasta from ag_negocios where user_id in (select user_id from saas_admins)
