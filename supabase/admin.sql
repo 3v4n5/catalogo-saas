@@ -1,0 +1,166 @@
+-- ============================================================================
+--  SUPER ADMIN DE DEVANS + DEMOS PERMANENTES EN LAS TRES APPS
+--  · saas_admins: usuarios con acceso de administrador (hoy: Evans).
+--  · A cada admin se le crea (si no tiene) un negocio de demostración en catálogo,
+--    agenda y menú, en plan Pro y sin vencimiento (hasta 2099), con datos y fotos.
+--  · Se puede repetir sin problema: no duplica nada.
+-- ============================================================================
+
+create table if not exists public.saas_admins (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  creado timestamptz not null default now()
+);
+alter table public.saas_admins enable row level security;   -- sin políticas: nadie la lee desde la web
+revoke all on public.saas_admins from anon, authenticated;
+
+create or replace function public.saas_es_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from saas_admins where user_id = auth.uid())
+$$;
+revoke all on function public.saas_es_admin() from public, anon;
+grant execute on function public.saas_es_admin() to authenticated;
+
+insert into public.saas_admins (user_id)
+select id from auth.users where lower(email) = 'evansmondragon@outlook.com'
+on conflict do nothing;
+
+do $$
+declare
+  u uuid; nid uuid; cid uuid; ases uuid[]; prof uuid[]; srv uuid[]; i int; d date;
+  img text := 'https://images.unsplash.com/photo-';
+  q text := '?auto=format&fit=crop&q=75&w=';
+  hasta timestamptz := '2099-12-31 23:59:00-05';
+begin
+  for u in select user_id from saas_admins loop
+
+    -- ───────── CATÁLOGO DE VEHÍCULOS ─────────
+    if not exists (select 1 from negocios where user_id = u) then
+      insert into negocios (user_id, slug, nombre, cargo, ciudad, telefono, whatsapp, horario, direccion, foto_url, color_marca, fuente, publicado)
+      values (u, case when exists (select 1 from negocios where slug = 'demo-autos-devans') then 'demo-autos-' || left(u::text, 6) else 'demo-autos-devans' end, 'AutoMax Cali', 'Usados certificados · Demo Devans', 'Cali', '312 792 1501', '573127921501',
+              'Lun a sáb · 8 am a 6 pm', 'Av. 6N # 25-40, Cali', '', '#1d4ed8', 'deportiva', true)
+      returning id into nid;
+      insert into cat_asesores (negocio_id, nombre, cargo, whatsapp, activo, orden) values
+        (nid, 'Laura Gómez', 'Asesora comercial', '573127921501', true, 0),
+        (nid, 'Andrés Ríos', 'Asesor comercial', '573127921501', true, 1),
+        (nid, 'Camila Torres', 'Asesora de financiación', '573127921501', true, 2);
+      select array_agg(id order by orden) into ases from cat_asesores where negocio_id = nid;
+      insert into cat_comisiones (negocio_id, asesor_id, pct) values (nid, ases[1], 2), (nid, ases[2], 1.5), (nid, ases[3], 1.8)
+        on conflict do nothing;
+      insert into vehiculos (negocio_id, ref, marca, modelo, tipo, color, anio, km, precio, transmision, combustible, motor, traccion, nota, vendido, oculto, orden, fotos, asesor_id, vendido_en) values
+        (nid, 'MZD301', 'Mazda', '3 Grand Touring', 'Sedán', 'Azul', 2022, 31000, 89500000, 'Automática', 'Gasolina', '2.5', '4x2', 'Único dueño, mantenimientos en concesionario.', false, false, 0,
+          jsonb_build_array(jsonb_build_object('g', img || '1565043666747-69f6646db940' || q || '1200', 't', img || '1565043666747-69f6646db940' || q || '480')), ases[1], null),
+        (nid, 'CX5220', 'Mazda', 'CX-5 Touring', 'SUV', 'Gris', 2021, 45000, 104000000, 'Automática', 'Gasolina', '2.0', '4x2', 'Recibimos tu carro como parte de pago.', false, false, 1,
+          jsonb_build_array(jsonb_build_object('g', img || '1565043762739-73ca9d0e0c77' || q || '1200', 't', img || '1565043762739-73ca9d0e0c77' || q || '480'),
+                            jsonb_build_object('g', img || '1564151445727-db6888dafc6a' || q || '1200', 't', img || '1564151445727-db6888dafc6a' || q || '480')), ases[2], null),
+        (nid, 'BMW330', 'BMW', 'X3 xDrive30i', 'SUV', 'Negro', 2020, 52000, 159000000, 'Automática', 'Gasolina', '2.0 Turbo', 'AWD', 'Full equipo, techo panorámico.', false, false, 2,
+          jsonb_build_array(jsonb_build_object('g', img || '1574023240744-64c47c8c0676' || q || '1200', 't', img || '1574023240744-64c47c8c0676' || q || '480')), ases[1], null),
+        (nid, 'SUV777', 'Toyota', 'Fortuner SRV', 'SUV', 'Blanco', 2019, 78000, 148000000, 'Automática', 'Diésel', '2.8', '4x4', '7 puestos, peritaje al día.', false, false, 3,
+          jsonb_build_array(jsonb_build_object('g', img || '1697652169110-558fd666a520' || q || '1200', 't', img || '1697652169110-558fd666a520' || q || '480')), ases[3], null),
+        (nid, 'KIA456', 'Kia', 'Sportage Zenith', 'SUV', 'Gris', 2023, 18000, 118000000, 'Automática', 'Gasolina', '2.0', '4x2', 'Garantía de fábrica vigente.', false, false, 4,
+          jsonb_build_array(jsonb_build_object('g', img || '1714703394111-a4ef8bfc750f' || q || '1200', 't', img || '1714703394111-a4ef8bfc750f' || q || '480')), ases[2], null),
+        (nid, 'CHV123', 'Chevrolet', 'Onix Turbo', 'Sedán', 'Rojo', 2022, 26000, 63500000, 'Mecánica', 'Gasolina', '1.0 Turbo', '4x2', '', false, false, 5,
+          jsonb_build_array(jsonb_build_object('g', img || '1697838081359-8433125b77e9' || q || '1200', 't', img || '1697838081359-8433125b77e9' || q || '480')), ases[3], null),
+        (nid, 'RNT890', 'Renault', 'Duster Intens', 'SUV', 'Naranja', 2021, 41000, 72000000, 'Mecánica', 'Gasolina', '1.3 Turbo', '4x2', '', true, false, 6, '[]'::jsonb, ases[1], now() - interval '3 days'),
+        (nid, 'NSN321', 'Nissan', 'Kicks Exclusive', 'SUV', 'Blanco', 2022, 22000, 84000000, 'Automática', 'Gasolina', '1.6', '4x2', '', true, false, 7, '[]'::jsonb, ases[2], now() - interval '9 days'),
+        (nid, 'HYN654', 'Hyundai', 'Tucson', 'SUV', 'Plata', 2020, 60000, 98000000, 'Automática', 'Gasolina', '2.0', '4x2', '', true, false, 8, '[]'::jsonb, ases[3], now() - interval '17 days');
+      update negocios set destacado = 'CX5220' where id = nid;
+    end if;
+    update negocios set plan = 'activo', nivel = 'pro', activo_hasta = hasta where user_id = u;
+
+    -- ───────── AGENDA DE CITAS ─────────
+    if not exists (select 1 from ag_negocios where user_id = u) then
+      insert into ag_negocios (user_id, slug, nombre, descripcion, ciudad, direccion, telefono, whatsapp, color_marca, fuente, paso_min, descanso_min, anticipacion_min, dias_max, auto_confirmar, publicado)
+      values (u, case when exists (select 1 from ag_negocios where slug = 'demo-barberia-devans') then 'demo-barberia-' || left(u::text, 6) else 'demo-barberia-devans' end, 'Barbería Central', 'Cortes clásicos y modernos · Demo Devans', 'Cali', 'Cra. 100 # 11-60, Cali', '312 792 1501', '573127921501',
+              '#0e7c6b', 'moderna', 30, 0, 60, 30, true, true)
+      returning id into nid;
+      update ag_profesionales set nombre = 'Juan Pablo', cargo = 'Barbero principal', orden = 0 where negocio_id = nid;
+      insert into ag_profesionales (negocio_id, nombre, cargo, orden) values (nid, 'Sebastián', 'Barbero', 1), (nid, 'Valentina', 'Estilista', 2);
+      select array_agg(id order by orden) into prof from ag_profesionales where negocio_id = nid;
+      insert into ag_servicios (negocio_id, nombre, descripcion, duracion_min, precio, activo, orden) values
+        (nid, 'Corte clásico', 'Corte a tijera o máquina, lavado y peinado.', 30, 25000, true, 0),
+        (nid, 'Corte + barba', 'Corte completo y perfilado de barba con toalla caliente.', 60, 40000, true, 1),
+        (nid, 'Arreglo de barba', 'Perfilado y diseño de barba.', 30, 18000, true, 2),
+        (nid, 'Corte infantil', 'Para niños hasta 12 años.', 30, 20000, true, 3);
+      select array_agg(id order by orden) into srv from ag_servicios where negocio_id = nid;
+      for i in 1..3 loop
+        insert into ag_horarios (negocio_id, prof_id, dia, desde, hasta)
+        select nid, prof[i], dd, '09:00', '19:00' from generate_series(1, 6) dd;
+      end loop;
+      insert into ag_comisiones (prof_id, negocio_id, pct) values (prof[1], nid, 40), (prof[2], nid, 35), (prof[3], nid, 35) on conflict do nothing;
+      -- citas de ejemplo: completadas en los últimos días y próximas confirmadas
+      for i in 1..12 loop
+        d := (now() at time zone 'America/Bogota')::date - (i % 6 + 1);
+        insert into ag_citas (negocio_id, servicio_id, prof_id, prof_nombre, servicio_nombre, duracion_min, inicio, fin, cliente_nombre, cliente_tel, estado)
+        select nid, s.id, prof[1 + i % 3], p.nombre, s.nombre, s.duracion_min,
+               ((d + time '09:00' + make_interval(mins => 60 * (i % 8))) at time zone 'America/Bogota'),
+               ((d + time '09:00' + make_interval(mins => 60 * (i % 8) + s.duracion_min)) at time zone 'America/Bogota'),
+               (array['Carlos M.','Diego R.','Felipe A.','Mateo S.','Andrés P.','Luis G.'])[1 + i % 6], '3001234567', 'completada'
+        from ag_servicios s, ag_profesionales p where s.id = srv[1 + i % 4] and p.id = prof[1 + i % 3];
+      end loop;
+      for i in 1..5 loop
+        d := (now() at time zone 'America/Bogota')::date + i;
+        if extract(dow from d) = 0 then d := d + 1; end if;
+        insert into ag_citas (negocio_id, servicio_id, prof_id, prof_nombre, servicio_nombre, duracion_min, inicio, fin, cliente_nombre, cliente_tel, estado)
+        select nid, s.id, prof[1 + i % 3], p.nombre, s.nombre, s.duracion_min,
+               ((d + time '10:00' + make_interval(mins => 90 * (i % 4))) at time zone 'America/Bogota'),
+               ((d + time '10:00' + make_interval(mins => 90 * (i % 4) + s.duracion_min)) at time zone 'America/Bogota'),
+               (array['Santiago L.','Julián V.','Tomás B.','Nicolás C.','Samuel O.'])[i], '3007654321', 'confirmada'
+        from ag_servicios s, ag_profesionales p where s.id = srv[1 + i % 4] and p.id = prof[1 + i % 3];
+      end loop;
+    end if;
+    update ag_negocios set plan = 'activo', nivel = 'pro', activo_hasta = hasta where user_id = u;
+
+    -- ───────── MENÚ DIGITAL ─────────
+    if not exists (select 1 from mn_negocios where user_id = u) then
+      insert into mn_negocios (user_id, slug, nombre) values (u, case when exists (select 1 from mn_negocios where slug = 'demo-restaurante-devans') then 'demo-restaurante-' || left(u::text, 6) else 'demo-restaurante-devans' end, 'La Fonda · Demo Devans') returning id into nid;
+    else
+      select id into nid from mn_negocios where user_id = u;
+    end if;
+    update mn_negocios set slug = case when slug like 'restaurante-prueba-devans%' and not exists (select 1 from mn_negocios x where x.slug = 'demo-restaurante-devans') then 'demo-restaurante-devans' else slug end,
+      nombre = case when nombre in ('', 'Restaurante Prueba Devans') then 'La Fonda · Demo Devans' else nombre end,
+      descripcion = case when descripcion in ('', 'Restaurante de prueba para el pago en línea') then 'Comida típica vallecaucana. Pide desde tu mesa o para llevar.' else descripcion end,
+      portada_url = case when portada_url = '' then img || '1702827495434-629df15aa136' || q || '1400' else portada_url end,
+      color_marca = case when color_marca = '' then '#b45309' else color_marca end,
+      fuente = 'elegante', ciudad = 'Cali', direccion = coalesce(nullif(direccion, ''), 'San Antonio, Cali'), wifi = coalesce(nullif(wifi, ''), 'LaFonda2026'),
+      whatsapp = coalesce(nullif(whatsapp, ''), '573127921501'), horario = coalesce(nullif(horario, ''), 'Lun a dom · 11 am a 9 pm'),
+      modo_pedido = 'ticket', acepta_llevar = true, acepta_mesa = true, mesas = greatest(mesas, 10), acepta_domicilio = true,
+      costo_domicilio = 5000, pedido_minimo = 20000, ingles = true, prefijo = 'A',
+      plan = 'activo', nivel = 'pro', activo_hasta = hasta
+    where id = nid;
+    if (select count(*) from mn_platos where negocio_id = nid) < 6 then
+      delete from mn_platos where negocio_id = nid;
+      delete from mn_categorias where negocio_id = nid;
+      insert into mn_categorias (negocio_id, nombre, nombre_en, orden) values (nid, 'Platos fuertes', 'Main dishes', 0), (nid, 'Para compartir', 'To share', 1), (nid, 'Bebidas', 'Drinks', 2);
+      insert into mn_categorias (negocio_id, nombre, nombre_en, desde, hasta, orden) values (nid, 'Almuerzo del día', 'Today''s lunch', '11:00', '15:30', 3);
+      select id into cid from mn_categorias where negocio_id = nid and orden = 0;
+      insert into mn_platos (negocio_id, categoria_id, nombre, nombre_en, descripcion, descripcion_en, precio, etiquetas, opciones, foto, orden) values
+        (nid, cid, 'Bandeja paisa', 'Bandeja paisa', 'Fríjoles, chicharrón, carne molida, chorizo, huevo, arroz, aguacate y arepa.', 'Beans, pork belly, ground beef, chorizo, egg, rice, avocado and arepa.', 32000, '{popular}',
+          '[{"nombre":"Bebida","min":0,"max":1,"items":[{"n":"Limonada natural","p":4000},{"n":"Jugo de lulo","p":5000}]},{"nombre":"Término del huevo","min":1,"max":1,"items":[{"n":"Frito","p":0},{"n":"Pericos","p":0}]}]',
+          jsonb_build_object('g', img || '1736451179746-daec547771e5' || q || '1100', 't', img || '1736451179746-daec547771e5' || q || '440'), 0),
+        (nid, cid, 'Chile relleno con arroz', 'Stuffed pepper with rice', 'Pimentón relleno de carne, arroz y ensalada.', 'Pepper stuffed with beef, rice and salad.', 28000, '{chef}', '[]',
+          jsonb_build_object('g', img || '1628394029760-0d7b0e083f90' || q || '1100', 't', img || '1628394029760-0d7b0e083f90' || q || '440'), 1),
+        (nid, cid, 'Plato del día', 'Daily special', 'Pregunta por el plato del día.', 'Ask for today''s special.', 22000, '{nuevo}', '[]',
+          jsonb_build_object('g', img || '1727188624239-2d0fd9bef5c1' || q || '1100', 't', img || '1727188624239-2d0fd9bef5c1' || q || '440'), 2);
+      select id into cid from mn_categorias where negocio_id = nid and orden = 1;
+      insert into mn_platos (negocio_id, categoria_id, nombre, nombre_en, descripcion, descripcion_en, precio, etiquetas, opciones, foto, orden) values
+        (nid, cid, 'Tacos de pulpo', 'Octopus tacos', 'Tres tacos con pulpo a la parrilla y salsa de la casa.', 'Three grilled octopus tacos with house salsa.', 26000, '{picante}', '[]',
+          jsonb_build_object('g', img || '1582234372722-50d7ccc30ebd' || q || '1100', 't', img || '1582234372722-50d7ccc30ebd' || q || '440'), 3),
+        (nid, cid, 'Picada familiar', 'Family platter', 'Carnes, chorizo, papa criolla, maduro y arepa.', 'Meats, chorizo, creole potatoes, plantain and arepa.', 58000, '{popular}', '[]',
+          jsonb_build_object('g', img || '1702827495434-629df15aa136' || q || '1100', 't', img || '1702827495434-629df15aa136' || q || '440'), 4),
+        (nid, cid, 'Mesa mexicana', 'Mexican spread', 'Enchiladas, chalupas, fríjoles y carne asada.', 'Enchiladas, chalupas, beans and grilled beef.', 64000, '{}', '[]',
+          jsonb_build_object('g', img || '1676081986290-ac79c2968c3f' || q || '1100', 't', img || '1676081986290-ac79c2968c3f' || q || '440'), 5);
+      select id into cid from mn_categorias where negocio_id = nid and orden = 2;
+      insert into mn_platos (negocio_id, categoria_id, nombre, nombre_en, precio, precio_promo, promo_desde, promo_hasta, etiquetas, orden) values
+        (nid, cid, 'Limonada de coco', 'Coconut lemonade', 9000, 7000, '17:00', '19:00', '{popular}', 6),
+        (nid, cid, 'Cerveza nacional', 'Local beer', 7000, 5000, '17:00', '19:00', '{}', 7),
+        (nid, cid, 'Jugo natural', 'Fresh juice', 6000, null, null, null, '{saludable}', 8);
+      select id into cid from mn_categorias where negocio_id = nid and orden = 3;
+      insert into mn_platos (negocio_id, categoria_id, nombre, nombre_en, descripcion, precio, etiquetas, orden) values
+        (nid, cid, 'Almuerzo ejecutivo', 'Set lunch', 'Sopa, principio, proteína, arroz, ensalada y jugo.', 18000, '{chef}', 9);
+    end if;
+  end loop;
+end $$;
+
+select 'catalogo' app, slug, nivel, plan, activo_hasta from negocios where user_id in (select user_id from saas_admins)
+union all select 'agenda', slug, nivel, plan, activo_hasta from ag_negocios where user_id in (select user_id from saas_admins)
+union all select 'menu', slug, nivel, plan, activo_hasta from mn_negocios where user_id in (select user_id from saas_admins);
