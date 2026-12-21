@@ -38,7 +38,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Método no permitido" }, 405);
   try {
     const { producto, slug, nivel, periodo } = await req.json();
-    if (!["catalogo", "agenda"].includes(producto) || !PRECIOS[nivel] || !["m", "a"].includes(periodo) || !/^[a-z0-9-]{1,80}$/.test(String(slug))) {
+    if (!["catalogo", "agenda", "menu"].includes(producto) || !PRECIOS[nivel] || !["m", "a"].includes(periodo) || !/^[a-z0-9-]{1,80}$/.test(String(slug))) {
       return json({ error: "Datos de pago inválidos." }, 400);
     }
     const pub = Deno.env.get("WOMPI_PUBLICA")?.trim(), integ = Deno.env.get("WOMPI_INTEGRIDAD")?.trim();
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
       return json({ error: `La llave de integridad guardada no es la de ${modo === "test" ? "pruebas" : "producción"}.`, revisar: "WOMPI_INTEGRIDAD", empieza: integ.slice(0, 5) }, 503);
     }
 
-    const tabla = producto === "catalogo" ? "negocios" : "ag_negocios";
+    const tabla = ({ catalogo: "negocios", agenda: "ag_negocios", menu: "mn_negocios" } as Record<string, string>)[producto];
     const r = await base(`/rest/v1/${tabla}?select=slug&slug=eq.${encodeURIComponent(slug)}`);
     if (!r.ok) { console.error("consulta negocio", r.status, await r.text()); return json({ error: "No se pudo verificar el negocio.", codigo: r.status }, 502); }
     const filas = await r.json();
