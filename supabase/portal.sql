@@ -11,19 +11,21 @@ create or replace function public.saas_mis_servicios() returns jsonb
 language sql stable security definer set search_path = public as $$
   with u as (select auth.uid() as id, (select lower(email) from auth.users where id = auth.uid()) as email),
   s as (
-    select 'catalogo' as producto, 'dueno' as rol, n.nombre, n.slug, n.plan, n.nivel, cat_nivel_de(n.id) as efectivo, n.activo_hasta, n.publicado
+    select 'catalogo' as producto, 'dueno' as rol, n.nombre, n.slug, n.plan, n.nivel, cat_nivel_de(n.id) as efectivo, n.activo_hasta, n.publicado,
+           (select v.fotos->0->>'t' from vehiculos v where v.negocio_id = n.id and not v.oculto and not v.vendido and jsonb_array_length(v.fotos) > 0 order by (v.ref = n.destacado) desc, v.orden limit 1) as imagen
       from negocios n, u where n.user_id = u.id
     union all
-    select 'catalogo', 'equipo', n.nombre, n.slug, n.plan, n.nivel, cat_nivel_de(n.id), n.activo_hasta, n.publicado
+    select 'catalogo', 'equipo', n.nombre, n.slug, n.plan, n.nivel, cat_nivel_de(n.id), n.activo_hasta, n.publicado,
+           (select v.fotos->0->>'t' from vehiculos v where v.negocio_id = n.id and not v.oculto and not v.vendido and jsonb_array_length(v.fotos) > 0 order by (v.ref = n.destacado) desc, v.orden limit 1)
       from cat_equipo e join negocios n on n.id = e.negocio_id, u where e.email = u.email and n.user_id <> u.id
     union all
-    select 'agenda', 'dueno', n.nombre, n.slug, n.plan, n.nivel, ag_nivel_de(n.id), n.activo_hasta, n.publicado
+    select 'agenda', 'dueno', n.nombre, n.slug, n.plan, n.nivel, ag_nivel_de(n.id), n.activo_hasta, n.publicado, null::text
       from ag_negocios n, u where n.user_id = u.id
     union all
-    select 'agenda', 'equipo', n.nombre, n.slug, n.plan, n.nivel, ag_nivel_de(n.id), n.activo_hasta, n.publicado
+    select 'agenda', 'equipo', n.nombre, n.slug, n.plan, n.nivel, ag_nivel_de(n.id), n.activo_hasta, n.publicado, null::text
       from ag_equipo e join ag_negocios n on n.id = e.negocio_id, u where e.email = u.email and n.user_id <> u.id
     union all
-    select 'menu', 'dueno', n.nombre, n.slug, n.plan, n.nivel, mn_nivel_de(n.id), n.activo_hasta, n.publicado
+    select 'menu', 'dueno', n.nombre, n.slug, n.plan, n.nivel, mn_nivel_de(n.id), n.activo_hasta, n.publicado, nullif(n.portada_url, '')
       from mn_negocios n, u where n.user_id = u.id
   )
   select jsonb_build_object(
@@ -32,7 +34,7 @@ language sql stable security definer set search_path = public as $$
     'servicios', coalesce((select jsonb_agg(jsonb_build_object(
         'producto', producto, 'rol', rol, 'nombre', nombre, 'slug', slug, 'plan', plan,
         'nivel', nivel, 'efectivo', efectivo, 'activo_hasta', activo_hasta,
-        'vigente', activo_hasta > now(), 'publicado', publicado)
+        'vigente', activo_hasta > now(), 'publicado', publicado, 'imagen', imagen)
         order by array_position(array['catalogo','agenda','menu'], producto), rol) from s), '[]'::jsonb),
     'pagos', coalesce((select jsonb_agg(jsonb_build_object(
         'fecha', p.creado, 'producto', p.producto, 'nivel', p.nivel, 'periodo', p.periodo,
