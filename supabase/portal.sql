@@ -1,9 +1,9 @@
 -- ============================================================================
 --  PORTAL «MI CUENTA» (devans.online/cuenta.html)
 --  · saas_mis_servicios(): todo lo que la persona con sesión tiene contratado en
---    catálogo, agenda y menú (como dueña o como parte del equipo) y sus pagos.
+--    catálogo, agenda, menú y talleres (como dueña o como parte del equipo) y sus pagos.
 --  · saas_admin_clientes(): solo para super admins (saas_admins): todos los
---    negocios de las tres apps con correo del dueño, plan y vencimiento.
+--    negocios de las cuatro apps con correo del dueño, plan y vencimiento.
 --  Requiere admin.sql (saas_admins, saas_es_admin).
 -- ============================================================================
 
@@ -29,6 +29,9 @@ language sql stable security definer set search_path = public as $$
     union all
     select 'menu', 'dueno', n.nombre, n.slug, n.plan, n.nivel, mn_nivel_de(n.id), n.activo_hasta, n.publicado, nullif(n.portada_url, '')
       from mn_negocios n, u where n.user_id = u.id
+    union all
+    select 'talleres', 'dueno', n.nombre, n.slug, n.plan, n.nivel, tl_nivel_de(n.id), n.activo_hasta, n.publicado, nullif(n.portada_url, '')
+      from tl_negocios n, u where n.user_id = u.id
   )
   select jsonb_build_object(
     'email', (select email from u),
@@ -39,7 +42,7 @@ language sql stable security definer set search_path = public as $$
         'producto', producto, 'rol', rol, 'nombre', nombre, 'slug', slug, 'plan', plan,
         'nivel', nivel, 'efectivo', efectivo, 'activo_hasta', activo_hasta,
         'vigente', activo_hasta > now(), 'publicado', publicado, 'imagen', imagen)
-        order by array_position(array['catalogo','agenda','menu'], producto), rol) from s), '[]'::jsonb),
+        order by array_position(array['catalogo','agenda','menu','talleres'], producto), rol) from s), '[]'::jsonb),
     'pagos', coalesce((select jsonb_agg(jsonb_build_object(
         'fecha', p.creado, 'producto', p.producto, 'nivel', p.nivel, 'periodo', p.periodo,
         'monto', p.monto_centavos / 100, 'estado', p.estado, 'activo_hasta', p.activo_hasta) order by p.creado desc)
@@ -73,6 +76,12 @@ begin
            'demo', exists (select 1 from saas_admins s where s.user_id = n.user_id),
            'cantidad', (select count(*) from mn_platos p where p.negocio_id = n.id))
       from mn_negocios n left join auth.users a on a.id = n.user_id
+    union all
+    select jsonb_build_object('producto', 'talleres', 'nombre', n.nombre, 'slug', n.slug, 'email', a.email, 'dueno', nullif(btrim(a.raw_user_meta_data->>'nombre'), ''),
+           'plan', n.plan, 'nivel', n.nivel, 'activo_hasta', n.activo_hasta, 'creado', n.creado,
+           'demo', exists (select 1 from saas_admins s where s.user_id = n.user_id),
+           'cantidad', (select count(*) from tl_ordenes o where o.negocio_id = n.id and o.creado > now() - interval '30 days'))
+      from tl_negocios n left join auth.users a on a.id = n.user_id
   ) t), '[]'::jsonb);
 end $$;
 revoke all on function public.saas_admin_clientes() from public, anon;
