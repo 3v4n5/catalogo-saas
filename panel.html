@@ -335,6 +335,7 @@ legend{font-family:var(--fh,Archivo),sans-serif;font-weight:800;font-size:15px;p
 
 <script src="config.js?v=2"></script>
 <script src="store.js?v=12"></script>
+<script src="px.js?v=1"></script>
 <script>
 (() => {
 const $ = id => document.getElementById(id);
@@ -398,7 +399,7 @@ $('fLogin').onsubmit = async e => {
     if (modoRegistro && !$('lNom').value.trim()) return $('lErr').textContent = 'Escribe el nombre de tu negocio.';
   }
   try {
-    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; modoEq ? await Store.registrarEquipo(mail, pass) : modoRegistro ? await Store.registrar(mail, pass, $('lNom').value.trim(), $('lPersona').value.trim()) : await Store.entrar(mail, pass); });
+    await ocupado($('lGo'), async () => { $('lGo').textContent = 'Un momento…'; if (modoEq) await Store.registrarEquipo(mail, pass); else if (modoRegistro) { await Store.registrar(mail, pass, $('lNom').value.trim(), $('lPersona').value.trim()); if (!DEMO && window.devansRegistro) devansRegistro('catalogo'); } else await Store.entrar(mail, pass); });
     await iniciar();
   } catch (er) { $('lErr').textContent = er.message; }
 };
