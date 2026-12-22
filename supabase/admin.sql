@@ -72,9 +72,9 @@ begin
 
     -- ───────── AGENDA DE CITAS ─────────
     if not exists (select 1 from ag_negocios where user_id = u) then
-      insert into ag_negocios (user_id, slug, nombre, descripcion, ciudad, direccion, telefono, whatsapp, color_marca, fuente, paso_min, descanso_min, anticipacion_min, dias_max, auto_confirmar, publicado)
+      insert into ag_negocios (user_id, slug, nombre, descripcion, ciudad, direccion, telefono, whatsapp, color_marca, fuente, portada, paso_min, descanso_min, anticipacion_min, dias_max, auto_confirmar, publicado)
       values (u, case when exists (select 1 from ag_negocios where slug = 'demo-barberia-devans') then 'demo-barberia-' || left(u::text, 6) else 'demo-barberia-devans' end, 'Barbería Central', 'Cortes clásicos y modernos · Demo Devans', 'Cali', 'Cra. 100 # 11-60, Cali', '312 792 1501', '573127921501',
-              '#0e7c6b', 'moderna', 30, 0, 60, 30, true, true)
+              '#0e7c6b', 'moderna', 'https://images.unsplash.com/photo-1792735207211-a96ca7e6ea77?q=80&fm=jpg&fit=crop&auto=format&w=1600&h=700', 30, 0, 60, 30, true, true)
       returning id into nid;
       update ag_profesionales set nombre = 'Juan Pablo', cargo = 'Barbero principal', orden = 0 where negocio_id = nid;
       insert into ag_profesionales (negocio_id, nombre, cargo, orden) values (nid, 'Sebastián', 'Barbero', 1), (nid, 'Valentina', 'Estilista', 2);
