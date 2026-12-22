@@ -242,6 +242,9 @@
       miN = r.rol === 'staff'
         ? (await api('/rest/v1/negocios?select=*&id=eq.' + r.negocio_id + '&limit=1'))[0] || null
         : (await api('/rest/v1/negocios?select=*&user_id=eq.' + uidU + '&limit=1'))[0] || null;
+      /* Cuenta confirmada por correo: crea el negocio con el nombre que puso al registrarse */
+      const md = ses.user?.user_metadata || {};
+      if (!miN && r.rol !== 'staff' && md.negocio && !sb._creando) { sb._creando = true; try { await sb.guardarNegocio({ nombre: md.negocio }); } catch {} finally { sb._creando = false; } }
       return miN;
     },
     async guardarNegocio(n) {
