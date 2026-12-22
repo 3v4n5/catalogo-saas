@@ -363,7 +363,11 @@ let N = null, VEH = [], filtro = 'todos', q = '';
 let ROL = { rol: 'dueno', nivel: 'pro' }, ASES = [], EQ = [], COM = {};
 
 /* ───── acceso ───── */
-let modoRegistro = false, modoEq = false;
+let modoRegistro = new URLSearchParams(location.search).get('registro') === '1';
+/* Llegada desde devans.online: abre «Crear cuenta» con los datos que trae el enlace */
+(() => { const q = new URLSearchParams(location.search); if (q.get('registro') !== '1') return;
+  const pon = (id, v) => { const e = document.getElementById(id); if (e && v) e.value = v.slice(0, 80); };
+  pon('lPersona', q.get('nombre')); pon('lNom', q.get('negocio')); pon('lMail', q.get('email')); })(); let modoEq = false;
 const puedeRegistrar = () => DEMO || window.CFG.permitirRegistro;
 const pintarLogin = () => {
   $('login').hidden = false; $('app').hidden = true;
