@@ -39,13 +39,13 @@ begin
     -- ───────── CATÁLOGO DE VEHÍCULOS ─────────
     if not exists (select 1 from negocios where user_id = u) then
       insert into negocios (user_id, slug, nombre, cargo, ciudad, telefono, whatsapp, horario, direccion, foto_url, color_marca, fuente, publicado)
-      values (u, case when exists (select 1 from negocios where slug = 'demo-autos-devans') then 'demo-autos-' || left(u::text, 6) else 'demo-autos-devans' end, 'AutoMax Cali', 'Usados certificados · Demo Devans', 'Cali', '312 792 1501', '573127921501',
+      values (u, case when exists (select 1 from negocios where slug = 'demo-autos-devans') then 'demo-autos-' || left(u::text, 6) else 'demo-autos-devans' end, 'AutoMax Cali', 'Usados certificados · Demo Devans', 'Cali', '323 680 3369', '573236803369',
               'Lun a sáb · 8 am a 6 pm', 'Av. 6N # 25-40, Cali', '', '#1d4ed8', 'deportiva', true)
       returning id into nid;
       insert into cat_asesores (negocio_id, nombre, cargo, whatsapp, activo, orden) values
-        (nid, 'Laura Gómez', 'Asesora comercial', '573127921501', true, 0),
-        (nid, 'Andrés Ríos', 'Asesor comercial', '573127921501', true, 1),
-        (nid, 'Camila Torres', 'Asesora de financiación', '573127921501', true, 2);
+        (nid, 'Laura Gómez', 'Asesora comercial', '573236803369', true, 0),
+        (nid, 'Andrés Ríos', 'Asesor comercial', '573236803369', true, 1),
+        (nid, 'Camila Torres', 'Asesora de financiación', '573236803369', true, 2);
       select array_agg(id order by orden) into ases from cat_asesores where negocio_id = nid;
       insert into cat_comisiones (negocio_id, asesor_id, pct) values (nid, ases[1], 2), (nid, ases[2], 1.5), (nid, ases[3], 1.8)
         on conflict do nothing;
@@ -73,7 +73,7 @@ begin
     -- ───────── AGENDA DE CITAS ─────────
     if not exists (select 1 from ag_negocios where user_id = u) then
       insert into ag_negocios (user_id, slug, nombre, descripcion, ciudad, direccion, telefono, whatsapp, color_marca, fuente, portada, paso_min, descanso_min, anticipacion_min, dias_max, auto_confirmar, publicado)
-      values (u, case when exists (select 1 from ag_negocios where slug = 'demo-barberia-devans') then 'demo-barberia-' || left(u::text, 6) else 'demo-barberia-devans' end, 'Barbería Central', 'Cortes clásicos y modernos · Demo Devans', 'Cali', 'Cra. 100 # 11-60, Cali', '312 792 1501', '573127921501',
+      values (u, case when exists (select 1 from ag_negocios where slug = 'demo-barberia-devans') then 'demo-barberia-' || left(u::text, 6) else 'demo-barberia-devans' end, 'Barbería Central', 'Cortes clásicos y modernos · Demo Devans', 'Cali', 'Cra. 100 # 11-60, Cali', '323 680 3369', '573236803369',
               '#0e7c6b', 'moderna', 'https://images.unsplash.com/photo-1792735207211-a96ca7e6ea77?q=80&fm=jpg&fit=crop&auto=format&w=1600&h=700', 30, 0, 60, 30, true, true)
       returning id into nid;
       update ag_profesionales set nombre = 'Juan Pablo', cargo = 'Barbero principal', orden = 0 where negocio_id = nid;
@@ -125,7 +125,7 @@ begin
       portada_url = case when portada_url = '' then img || '1702827495434-629df15aa136' || q || '1400' else portada_url end,
       color_marca = case when color_marca = '' then '#b45309' else color_marca end,
       fuente = 'elegante', ciudad = 'Cali', direccion = coalesce(nullif(direccion, ''), 'San Antonio, Cali'), wifi = coalesce(nullif(wifi, ''), 'LaFonda2026'),
-      whatsapp = coalesce(nullif(whatsapp, ''), '573127921501'), horario = coalesce(nullif(horario, ''), 'Lun a dom · 11 am a 9 pm'),
+      whatsapp = coalesce(nullif(whatsapp, ''), '573236803369'), horario = coalesce(nullif(horario, ''), 'Lun a dom · 11 am a 9 pm'),
       modo_pedido = 'ticket', acepta_llevar = true, acepta_mesa = true, mesas = greatest(mesas, 10), acepta_domicilio = true,
       costo_domicilio = 5000, pedido_minimo = 20000, ingles = true, prefijo = 'A',
       plan = 'activo', nivel = 'pro', activo_hasta = hasta
@@ -174,7 +174,7 @@ begin
       portada_url = case when portada_url = '' then img || '1625047509168-a7026f36de04' || q || '1600' else portada_url end,
       color_marca = case when color_marca = '' then '#1d4ed8' else color_marca end, fuente = 'deportiva',
       ciudad = 'Cali', direccion = coalesce(nullif(direccion, ''), 'Cra. 1 # 45-20, La Flora'), horario = coalesce(nullif(horario, ''), 'Lun a vie 7 am – 6 pm · Sáb 8 am – 1 pm'),
-      whatsapp = coalesce(nullif(whatsapp, ''), '573127921501'), prefijo = 'OT',
+      whatsapp = coalesce(nullif(whatsapp, ''), '573236803369'), prefijo = 'OT',
       plan = 'activo', nivel = 'pro', activo_hasta = hasta
     where id = nid;
     if not exists (select 1 from tl_mecanicos where negocio_id = nid) then

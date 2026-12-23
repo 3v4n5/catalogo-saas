@@ -67,7 +67,7 @@ begin
     continue when filas = 0;
 
     panel := case r.p when 'agenda' then 'https://3v4n5.github.io/agenda-saas/panel.html' else 'https://3v4n5.github.io/catalogo-saas/panel.html' end;
-    enlace := 'https://wa.me/' || coalesce(nullif(wa, ''), '573127921501') || '?text=' ||
+    enlace := 'https://wa.me/' || coalesce(nullif(wa, ''), '573236803369') || '?text=' ||
               replace('Hola, tengo una duda con mi ' || r.prod || ' (' || coalesce(r.nombre, '') || ')', ' ', '%20');
     if t = 'd7' then
       asunto := 'Tu ' || r.prod || ' vence en 7 días';
@@ -110,7 +110,7 @@ begin
     body := jsonb_build_object('from', coalesce(nullif(rem, ''), 'Devans <no-responder@devans.online>'), 'to', jsonb_build_array(p_para),
       'subject', 'Tu catálogo de vehículos vence en 7 días (prueba)',
       'html', saas_aviso_html('Tu catálogo de vehículos vence en 7 días', 'Este es un <b>correo de prueba</b> del aviso de vencimiento. Así lo recibirán tus clientes 7 días antes de que venza su plan.',
-              'https://3v4n5.github.io/catalogo-saas/panel.html', 'https://wa.me/' || coalesce(nullif(wa, ''), '573127921501'), precio))) into req;
+              'https://3v4n5.github.io/catalogo-saas/panel.html', 'https://wa.me/' || coalesce(nullif(wa, ''), '573236803369'), precio))) into req;
   return 'enviado (solicitud ' || req || ')';
 end $$;
 revoke all on function public.saas_aviso_prueba(text) from public, anon, authenticated;
