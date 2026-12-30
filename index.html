@@ -93,6 +93,7 @@ select{height:46px;border-radius:999px;border:1px solid var(--line);background:v
 .head{display:flex;justify-content:space-between;align-items:end;gap:12px;margin-bottom:18px}
 .head h2{font-size:clamp(28px,3.4vw,40px)}
 .head span{color:var(--soft)}
+.sk{display:block;border-radius:8px;background:linear-gradient(90deg,var(--panel) 0%,var(--line) 50%,var(--panel) 100%);background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}@media (prefers-reduced-motion:reduce){.sk{animation:none}}.card.skc .pic{aspect-ratio:4/3}.card.skc .sk-l{height:14px;margin:14px 16px 0}.card.skc .sk-l.c{width:45%;margin-bottom:16px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,268px),1fr));gap:clamp(14px,2vw,22px)}
 .card{position:relative;display:flex;flex-direction:column;border-radius:18px;background:var(--bg);border:1px solid var(--line);overflow:hidden;transition:transform .2s,box-shadow .2s}
 .card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -22px rgba(0,0,0,.45)}
@@ -236,7 +237,7 @@ dialog::backdrop{background:rgba(8,9,10,.62);backdrop-filter:blur(4px)}
   <section class="band hero">
     <div class="wrap">
       <div>
-        <div class="who"><div class="avatar" id="avatar"></div><div><b id="nombre">Asesora comercial</b><span id="cargo">Vehículos usados multimarca</span></div></div>
+        <div class="who"><div class="avatar" id="avatar"></div><div><b id="nombre"><span class="sk" style="width:150px;height:14px"></span></b><span id="cargo"><span class="sk" style="width:110px;height:11px;margin-top:6px"></span></span></div></div>
         <h1>Tu próximo carro, con alguien que te acompaña en cada paso</h1>
         <p class="lead">Mira los vehículos disponibles, abre la ficha de cada uno con todas sus fotos y escríbeme directo por WhatsApp para separar una cita o pedir más información.</p>
         <div class="cta">
@@ -272,8 +273,8 @@ dialog::backdrop{background:rgba(8,9,10,.62);backdrop-filter:blur(4px)}
 
   <section class="band" style="padding-top:28px">
     <div class="wrap">
-      <div class="head"><h2>Vehículos disponibles</h2><span id="count"></span></div>
-      <div class="grid" id="grid"></div>
+      <div class="head"><h2>Vehículos disponibles</h2><span id="count">Cargando…</span></div>
+      <div class="grid" id="grid" aria-busy="true"><div class="card skc" aria-hidden="true"><div class="pic sk" style="border-radius:0"></div><span class="sk sk-l"></span><span class="sk sk-l c"></span></div><div class="card skc" aria-hidden="true"><div class="pic sk" style="border-radius:0"></div><span class="sk sk-l"></span><span class="sk sk-l c"></span></div><div class="card skc" aria-hidden="true"><div class="pic sk" style="border-radius:0"></div><span class="sk sk-l"></span><span class="sk sk-l c"></span></div><div class="card skc" aria-hidden="true"><div class="pic sk" style="border-radius:0"></div><span class="sk sk-l"></span><span class="sk sk-l c"></span></div><div class="card skc" aria-hidden="true"><div class="pic sk" style="border-radius:0"></div><span class="sk sk-l"></span><span class="sk sk-l c"></span></div><div class="card skc" aria-hidden="true"><div class="pic sk" style="border-radius:0"></div><span class="sk sk-l"></span><span class="sk sk-l c"></span></div></div>
     </div>
   </section>
   </div>
@@ -480,7 +481,7 @@ const pintar = () => {
   }[st.orden];
   L = L.sort(ord);
   $('count').textContent = L.length === 1 ? '1 vehículo' : L.length + ' vehículos';
-  $('grid').innerHTML = L.length ? L.map(tarjeta).join('') :
+  $('grid').removeAttribute('aria-busy'); $('grid').innerHTML = L.length ? L.map(tarjeta).join('') :
     '<div class="empty"><b>No hay vehículos con esos filtros</b>Prueba otra marca o escríbeme y te aviso cuando llegue lo que buscas.<div style="margin-top:16px"><button class="btn" type="button" id="limpiar">Quitar filtros</button></div></div>';
   const lb = $('limpiar'); if (lb) lb.onclick = () => { Object.assign(st, { q: '', marca: '', tipo: '' }); $('q').value = ''; $('tipo').value = ''; pintarMarcas(); pintar(); };
 };
